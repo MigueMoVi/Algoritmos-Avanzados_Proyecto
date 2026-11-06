@@ -164,3 +164,26 @@ def test_validacion_ruta_grande_valida_y_conservacion():
         s = alg(inst, T1)
         assert validate(s, T1) == []
         assert len(s.assignments) + len(s.unassigned) == 400
+
+
+# ------------------------------------------- validación con la referencia
+@pytest.mark.parametrize("prof", [T0, T1, T2])
+@pytest.mark.parametrize("n,m,seed", [(3, 1, 0), (4, 2, 1), (5, 2, 2), (5, 3, 3)])
+def test_referencia_ls_y_lpt_nunca_superan_al_optimo_de_fuerza_bruta(prof, n, m, seed):
+    from bus_sched.algorithms.bnb import schedule_value
+    from bus_sched.algorithms.reference import brute_force
+    inst = random_instance(n, m, seed=seed, base=150)
+    opt = schedule_value(brute_force(inst, prof, step=5))
+    for alg in ALGS:
+        s = alg(inst, prof)
+        assert validate(s, prof) == []
+        assert schedule_value(s) >= (opt[0], opt[1] - 1e-6)
+
+
+def test_referencia_ls_alcanza_el_optimo_sin_trafico_en_parte_del_ejemplo_manual():
+    # J1..J5 del ejemplo manual con sus 3 buses, sin tráfico: LS = óptimo = 180 min
+    from bus_sched.algorithms.reference import brute_force
+    m = manual_instance()
+    inst = Instance("DEMO", "x", m.jobs[:5], m.buses)
+    opt = brute_force(inst, T0, step=5)
+    assert lmax(list_scheduling(inst, T0)) == pytest.approx(lmax(opt)) == pytest.approx(180.0)

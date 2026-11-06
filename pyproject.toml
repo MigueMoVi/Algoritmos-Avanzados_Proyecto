@@ -4,17 +4,28 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bus_sched"
-version = "0.1.0"
+version = "0.2.0"
 description = "Asignación de vueltas a buses con ventanas y tráfico (Algoritmos Avanzados, UNSAAC, Grupo 4)"
 requires-python = ">=3.10"
 dependencies = ["openpyxl>=3.1", "pandas>=2.0", "matplotlib>=3.7"]
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
-referencia = ["ortools>=9.8"]   # prototipo CP-SAT (etapa posterior)
+referencia = ["ortools>=9.8"]   # prototipo CP-SAT (opcional)
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "basico: casos normales con resultado conocido",
+    "limite: bordes del dominio",
+    "adverso: casos difíciles o diseñados para que una estrategia falle",
+    "aleatorio: instancias aleatorias reproducibles con semilla fija",
+    "referencia: comparación con fuerza bruta, B&B o resultados conocidos",
+    "entradas: entradas inválidas",
+    "integracion: línea de comandos y flujo completo",
+    "escala: instancias grandes",
+    "unitario: propiedades de un componente",
+]

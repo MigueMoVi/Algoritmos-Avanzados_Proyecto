@@ -1,0 +1,7 @@
+familia,instancia,n,m,semilla,trafico,algoritmo,atendidas,no_atendidas,Lmax_min,cota_min,brecha_pct,desbalance_min,tiempo_ms_mediana,tiempo_ms_min,tiempo_ms_max,memoria_pico_kib,evals_p,nodos,optimo_probado,violaciones,firma
+escalabilidad,ESC-50-s0,50,11,0,T1,LS,42,8,564.6481,477.8535,18.1634,140.4807,1.8229,1.7520,1.8938,9.3467,1139,,,0,5eed5553bfe0
+escalabilidad,ESC-50-s0,50,11,0,T1,LPT,38,12,529.2400,441.6736,19.8260,217.2446,1.6608,1.5441,1.7776,11.2617,887,,,0,595d7ccadf6d
+escalabilidad,ESC-50-s0,50,11,0,T1,LS+R,42,8,560.4058,477.8535,17.2756,143.1614,9.0857,8.7443,9.4271,143.8789,10038,,,0,0388cad7e795
+escalabilidad,ESC-100-s0,100,23,0,T1,LS,96,4,578.4256,495.6844,16.6923,120.0470,7.9433,7.8761,8.0104,22.1904,5305,,,0,04412abbc59b
+escalabilidad,ESC-100-s0,100,23,0,T1,LPT,93,7,592.7476,487.8132,21.5112,192.7513,6.4364,6.4198,6.4530,27.2305,3957,,,0,a1b6d3e65700
+escalabilidad,ESC-100-s0,100,23,0,T1,LS+R,96,4,568.3701,495.6844,14.6637,114.9180,27.7161,27.1513,28.2808,297.3086,32376,,,0,caf675003d1a

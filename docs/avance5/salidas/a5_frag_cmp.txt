@@ -1,0 +1,11 @@
+$ python -m bus_sched compare --instance frag_rti08.json --traffic T1
+RTI-08-F10-m3-c10 · 3 buses · 10 vueltas · tráfico T1 · LB (si se atienden todas) = 308.7 min
+  algoritmo tipo         atendidas  L_max (min)  desbal. (min)  tiempo (ms)  validación
+  LS        heurística       10/10        370.8           88.6          0.2  OK
+  LPT       heurística       10/10        368.6           76.4          0.2  OK
+  BnB       exacto           10/10        338.1           45.3        665.3  OK
+  Verificación de resultados:
+   [DIFERENCIA ESPERADA] LS y LPT difieren: ordenan las vueltas con criterios distintos (inicio de ventana frente a duración con tráfico)
+   [DIFERENCIA ESPERADA] BnB reduce L_max en 32.7 min (8.8 %) respecto de LS: la heurística sale lo antes posible y no revisa decisiones; el método exacto explora todas las asignaciones y los retrasos que acortan el viaje
+   [DIFERENCIA ESPERADA] BnB reduce L_max en 30.5 min (8.3 %) respecto de LPT: la heurística sale lo antes posible y no revisa decisiones; el método exacto explora todas las asignaciones y los retrasos que acortan el viaje
+  resumen -> results/comparacion_RTI-08-F10-m3-c10_T1.csv

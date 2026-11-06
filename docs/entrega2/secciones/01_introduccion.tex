@@ -1,0 +1,44 @@
+\section{Introducción}\label{sec:intro}
+
+\subsection{Contexto y motivación}
+El transporte urbano de Cusco opera mediante empresas que atienden una ruta fija con su propia flota. Cada día, la empresa debe decidir qué bus realiza cada vuelta y a qué hora sale, respetando la frecuencia de servicio, el descanso del personal y una jornada limitada. Una mala asignación concentra horas de conducción en algunos buses mientras otros quedan ociosos, y puede dejar sin cubrir salidas en las horas de mayor demanda (Ibarra-Rojas et al., 2015). Además, una vuelta que sale en hora punta tarda más que la misma vuelta en horario valle, de modo que la hora de salida también influye en la carga de trabajo.
+
+\subsection{Problema}
+Dada una empresa/ruta con $M$ buses idénticos y un conjunto de vueltas con ventana de inicio, se busca \textbf{asignar cada vuelta a un bus de su propia ruta y fijar su hora de salida}. La solución debe respetar la jornada de 06:00 a 22:00, el almuerzo de cada bus y la duración de cada vuelta según el tráfico, $p_j(s_j)$. Se busca atender la mayor cantidad de vueltas y, entre esas soluciones, minimizar la carga de conducción del bus más cargado ($\Lmax$).
+
+Sin ventanas ni tráfico, el problema corresponde a la programación en máquinas paralelas idénticas, que es NP-difícil (Garey y Johnson, 1979). Las ventanas de inicio, el almuerzo y el tráfico lo hacen más restrictivo. Por eso el proyecto combina heurísticas eficientes, aplicables a las rutas completas, con un método exacto que sirve de referencia en instancias pequeñas.
+
+\subsection{Objetivos}
+\subsubsection*{Objetivo general}
+Desarrollar y evaluar experimentalmente una solución computacional basada en algoritmos de programación en máquinas idénticas para asignar las vueltas de las rutas de transporte urbano de Cusco, considerando ventanas de inicio, almuerzo y tiempos de viaje dependientes del tráfico.
+
+\subsubsection*{Objetivos específicos de la Entrega 2}
+\begin{enumerate}
+  \item Implementar de forma funcional e integrada las alternativas de solución: List Scheduling (LS), LPT, la mejora LS+R y Ramificación y Poda exacta, con una implementación de referencia por fuerza bruta.
+  \item Integrar los componentes en un sistema con una interfaz común, manejo de entradas inválidas y reutilización de los módulos de lectura, validación, generación de instancias, medición y presentación.
+  \item Organizar una batería de pruebas automatizadas que cubra casos normales, límite, adversos, aleatorios reproducibles y de escala, y compare los resultados con implementaciones de referencia.
+  \item Analizar la complejidad temporal y espacial de cada alternativa y contrastarla con mediciones.
+  \item Definir el diseño experimental, ejecutar un experimento piloto que compruebe su validez y reproducibilidad, y realizar experimentos preliminares sobre el flujo completo.
+  \item Documentar la instalación, la ejecución y la organización del sistema, y actualizar el registro de aprendizaje.
+\end{enumerate}
+
+\subsection{Alcance}
+\textbf{Incluye}
+\begin{itemize}
+  \item 35 empresas/rutas experimentales (4\,733 vueltas, 1\,080 buses), cada una como instancia independiente.
+  \item Buses de una ruta como máquinas idénticas y vueltas completas como trabajos, con ventanas de inicio, jornada de 06:00 a 22:00 y almuerzo de 2\,h.
+  \item Tiempos de viaje dependientes de la hora con tres perfiles experimentales (T0, T1, T2).
+  \item Cuatro alternativas implementadas: LS, LPT, LS+R y Ramificación y Poda (B\&B), más la fuerza bruta como referencia.
+  \item Validador independiente, batería de pruebas, análisis de complejidad, diseño experimental, piloto y experimentos preliminares (E1, E2 y E3).
+  \item Documentación técnica y registro de aprendizaje.
+\end{itemize}
+\textbf{No incluye en esta etapa}
+\begin{itemize}
+  \item El cambio de buses entre rutas, el ruteo de vehículos o datos de GPS en tiempo real.
+  \item La simulación microscópica del tráfico o de la infraestructura vial (Lopez et al., 2018).
+  \item La solución exacta de rutas completas: el método exacto se limita a instancias de hasta 14 vueltas.
+  \item La evaluación de robustez frente a variaciones aleatorias del tráfico.
+\end{itemize}
+
+\subsection{Organización del documento}
+La sección~\ref{sec:fundamentos} resume los fundamentos y el aprendizaje autónomo, y la~\ref{sec:stack} la evaluación del stack tecnológico. La sección~\ref{sec:formulacion} formula el problema. La~\ref{sec:diseno} presenta el diseño algorítmico de las cuatro alternativas y la~\ref{sec:complejidad} su análisis de complejidad. La sección~\ref{sec:sistema} describe el diseño e implementación del sistema integrado y la~\ref{sec:manual} resuelve una instancia pequeña con todas las alternativas. La~\ref{sec:pruebas} presenta la estrategia de pruebas, la~\ref{sec:metodologia} el diseño experimental y el piloto, y la~\ref{sec:resultados} los resultados. La sección~\ref{sec:discusion} discute los resultados y la~\ref{sec:conclusiones} presenta las conclusiones. Los anexos contienen el manual de instalación y uso, la bitácora, las contribuciones, las correcciones realizadas y los resultados por ruta.

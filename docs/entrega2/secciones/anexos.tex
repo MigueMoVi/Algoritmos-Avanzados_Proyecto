@@ -1,0 +1,173 @@
+\section{Manual de instalación}\label{anx:instalacion}
+\textbf{Requisitos:} Python $\ge$ 3.10 en Windows, Linux o macOS; pandas, openpyxl, matplotlib y pytest. OR-Tools es opcional. El manual completo está en \texttt{docs/manual\_tecnico.md}.
+\begin{lstlisting}
+git clone https://github.com/MigueMoVi/Algoritmos-Avanzados_Proyecto
+cd Algoritmos-Avanzados_Proyecto
+python -m venv .venv
+.venv\Scripts\activate                # Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+pip install -e .
+python -m bus_sched build             # data/instances/*.json (35 rutas + DEMO)
+python -m pytest -q                   # comprobación de la instalación
+\end{lstlisting}
+
+\begin{table}[H]
+\centering\small
+\caption{Problemas frecuentes de instalación.}
+\begin{tabularx}{\textwidth}{L{4.4cm}L{4.0cm}Y}
+\toprule
+Síntoma & Causa & Solución \\
+\midrule
+\texttt{No module named pytest} & Entorno virtual sin activar & \texttt{.venv\textbackslash Scripts\textbackslash activate} \\
+\texttt{No module named bus\_sched} & Paquete no instalado & \texttt{pip install -e .} \\
+\texttt{Ruta desconocida} & Faltan las instancias & \texttt{python -m bus\_sched build} \\
+La activación falla en PowerShell & Política de ejecución & \texttt{Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Manual de uso}\label{anx:uso}
+\begin{lstlisting}
+python -m bus_sched profiles                                  # perfiles T0, T1, T2
+python -m bus_sched algorithms                                # alternativas disponibles
+python -m bus_sched demo --traffic T2                         # instancia manual
+python -m bus_sched run --route RTI-01 --alg lsr --traffic T1 --gantt
+python -m bus_sched compare --route DEMO --traffic T2 --detail
+python -m bus_sched generate --n 8 --m 3 --seed 11 --out sesion.json
+python -m bus_sched generate --from-route RTI-08 --first 10 --every 10 --buses 3 --out frag.json
+python -m bus_sched compare --instance sesion.json --traffic T1 --algs ls,lpt,lsr,bnb
+python experiments/run_e3.py --piloto                         # piloto del diseño experimental
+\end{lstlisting}
+
+\begin{table}[H]
+\centering\small
+\caption{Parámetros de la línea de comandos.}\label{tab:parametros}
+\begin{tabularx}{\textwidth}{L{4.0cm}L{4.8cm}Y}
+\toprule
+Parámetro & Valores & Efecto \\
+\midrule
+\texttt{--route} / \texttt{--instance} & código de ruta, \texttt{DEMO} o archivo JSON & Instancia a resolver \\
+\texttt{--alg} / \texttt{--algs} & \texttt{ls}, \texttt{lpt}, \texttt{lsr}, \texttt{bnb}, \texttt{fb}, \texttt{cpsat} & Alternativa(s) a ejecutar \\
+\texttt{--traffic} & \texttt{T0}, \texttt{T1}, \texttt{T2} o archivo JSON & Perfil de tráfico \\
+\texttt{--time-limit} & segundos (60 por defecto) & Límite de B\&B \\
+\texttt{--step} & minutos (1 por defecto) & Malla de salidas retrasadas (LS+R, B\&B y fuerza bruta) \\
+\texttt{--detail} & --- & Muestra la asignación de cada alternativa en \texttt{compare} \\
+\texttt{--gantt}, \texttt{--out} & --- & Diagrama de Gantt y ruta del CSV de salida \\
+\texttt{generate --n --m --seed --base} & enteros y minutos & Instancia aleatoria reproducible \\
+\texttt{generate --from-route --first --every --start --buses} & ruta y enteros & Fragmento de una ruta real \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Instancia propuesta durante una sesión.} Puede generarse con parámetros (\texttt{generate --n --m --seed}), tomarse de una ruta real (\texttt{generate --from-route}) o escribirse a mano en JSON con el formato de la sección~\ref{sec:sistema}. Después se compara con \texttt{compare}, que verifica automáticamente las relaciones entre las alternativas:
+\salida{frag.txt}{Generación de un fragmento de la ruta RTI-08.}{sal:frag}
+\salida{frag_cmp.txt}{Comparación de las cuatro alternativas sobre el fragmento (tráfico T1).}{sal:frag-cmp}
+
+\section{Bitácora resumida del proyecto}\label{anx:bitacora}
+La tabla resume la evolución del proyecto según el historial del repositorio. Además, cada integrante mantiene una bitácora individual de aprendizaje con una fila por sesión de trabajo (fecha, necesidad del plan, actividad, fuente, lo aprendido, archivo o commit donde se aplicó, dificultad y solución, y horas) y una reflexión al cierre de cada entrega. Ambas están en la carpeta \texttt{docs/bitacora/}.
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{L{1.9cm}L{1.9cm}L{5.6cm}L{4.6cm}}
+\caption{Bitácora del proyecto.}\label{tab:bitacora}\\
+\toprule
+Fecha & Hito & Qué se hizo & Dificultad y solución \\
+\midrule
+\endfirsthead
+\toprule
+Fecha & Hito & Qué se hizo & Dificultad y solución \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+06/10/2026 & Entrega 1 & Modelo con tráfico dependiente de la hora, LS y LPT, validador, pruebas y experimento E1 sobre 35 rutas & Con almuerzo fijo, RTI-01 era infactible: almuerzo con ventana e invariante de factibilidad \\
+06/10/2026 & Entrega 1 & Regla general de vueltas verificada contra el Excel; cota inferior sobre las vueltas atendidas & Casos de mitad exacta (redondeo al par); brechas negativas corregidas \\
+08/10/2026 & Repositorio & Proyecto en GitHub; paquete renombrado a \texttt{bus\_sched} & Conflicto con el nombre inicial del paquete \\
+23/10/2026 & Avance 4 & LS integrado; generación de instancias; validación de entradas; referencia por fuerza bruta & Un campo \texttt{null} se descartaba sin aviso: ahora se informa \\
+23/10/2026 & Avance 5 & Ramificación y Poda exacta; interfaz común \texttt{solve}/\texttt{compare}; experimento E2 & El primer B\&B tardaba unos 8\,s en 8 vueltas: frentes de Pareto por bus (unos 0.05\,s) \\
+05/11/2026 & Avance 6 & Batería de 334 pruebas por categorías; pruebas aleatorias con semilla, de componentes y de escala & Las pruebas detectaron que el validador fallaba con un bus ajeno a la ruta: corregido \\
+05/11/2026 & Avance 6 & LS+R: reprogramación óptima de salidas sobre la asignación de LS & Retrasar durante la asignación perdía vueltas: se reprograma después de asignar \\
+05/11/2026 & Avance 6--7 & Diseño experimental definitivo, piloto con 20 controles y experimentos E3 & Medir memoria alteraba el tiempo: mediciones separadas \\
+05/11/2026 & Avance 7 & Manual técnico, plan de aprendizaje actualizado y esta monografía & --- \\
+\end{longtable}}
+
+\section{Contribuciones}\label{anx:contrib}
+R = responsable, A = apoyo, V = revisión. La matriz de la Entrega 1 se mantiene en \texttt{docs/matriz\_contribuciones.md}; las contribuciones de la Entrega 2 se registran en el mismo archivo y se verifican con el historial del repositorio (\texttt{git log --author="..." -- <archivo>}).
+\begin{table}[H]
+\centering\small
+\caption{Matriz de contribuciones de la Entrega 1.}
+\begin{tabular}{lcccc}
+\toprule
+Componente & Aguilar & Choque & Huacani & Moreano \\
+\midrule
+Formulación y modelo de tráfico & R & V & V & A \\
+Modelo de datos y línea de tiempo & R & A & V & \\
+List Scheduling y LPT & A & R & V & \\
+Validador, métricas y pruebas & A & A & R & A \\
+Datos, Excel e instancias & V & & & R \\
+Experimento E1 y gráficos & A & & V & R \\
+Ejemplo manual & A & R & R & V \\
+Informe & R & A & A & A \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Componentes de la Entrega 2 y evidencia en el repositorio.}\label{tab:componentes-e2}
+\begin{tabularx}{\textwidth}{L{4.6cm}Y}
+\toprule
+Componente & Evidencia \\
+\midrule
+Ramificación y Poda y fuerza bruta & \texttt{algorithms/bnb.py}, \texttt{algorithms/reference.py}, \texttt{tests/test\_bnb.py} \\
+LS+R & \texttt{algorithms/retime.py}, \texttt{tests/test\_lsr.py} \\
+Interfaz común y validación de entradas & \texttt{algorithms/\_\_init\_\_.py}, \texttt{cli.py}, \texttt{model.py}, \texttt{tests/test\_entradas.py}, \texttt{tests/test\_cli.py} \\
+Batería de pruebas & \texttt{tests/conftest.py}, \texttt{tests/test\_aleatorias.py}, \texttt{tests/test\_componentes.py}, \texttt{tests/test\_escala.py} \\
+Diseño experimental y experimentos & \texttt{experiments/config\_e3.json}, \texttt{run\_e2.py}, \texttt{run\_e3.py}, \texttt{results/E2\_*}, \texttt{results/E3/} \\
+Documentación & \texttt{docs/manual\_tecnico.md}, \texttt{docs/plan\_aprendizaje.md}, \texttt{docs/entrega2/} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
+\section{Correcciones realizadas y dificultades pendientes}\label{anx:correcciones}
+\begin{table}[H]
+\centering\small
+\caption{Correcciones incorporadas durante el segundo periodo.}\label{tab:correcciones}
+\begin{tabularx}{\textwidth}{L{4.6cm}Y}
+\toprule
+Aspecto & Corrección \\
+\midrule
+Mecanismos de referencia & Ramificación y Poda pasó de prototipo a método exacto verificado (90/90 casos frente a la fuerza bruta). \\
+Calidad con tráfico & Se cuantificó la distancia de LS al óptimo y se implementó LS+R para reducirla sin perder vueltas. \\
+Entradas & Toda instancia se valida con mensajes claros; antes, un JSON incompleto terminaba en un error interno. \\
+Validador & Ya no falla con un bus ajeno a la ruta: informa la violación. \\
+Perfiles propios & Se encuentran aunque el nombre del archivo tenga minúsculas. \\
+Pruebas & De un plan de 36 pruebas a una batería de 334 organizada por categorías, con instancias aleatorias reproducibles y pruebas de escala. \\
+Experimentación & De un experimento sobre rutas reales a un diseño definitivo con cuatro familias, piloto, metadatos y conteo de la operación dominante. \\
+Documentación & Manual técnico con instalación, módulos, parámetros, formatos y reproducción; plan de aprendizaje actualizado. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Dificultades pendientes.}
+\begin{itemize}
+  \item B\&B solo es práctico hasta unas 14 vueltas; para rutas completas no hay todavía una referencia exacta.
+  \item LS+R no cambia la asignación de LS: no recupera vueltas no atendidas ni corrige asignaciones desfavorables.
+  \item La robustez frente a variaciones aleatorias del tráfico no se ha evaluado.
+  \item Los factores de tráfico son parámetros experimentales y no mediciones de Cusco.
+  \item Las bitácoras individuales y la matriz de contribuciones de la Entrega 2 deben completarse con las sesiones y los commits de cada integrante.
+\end{itemize}
+
+\section{Evidencias de ejecución en el equipo del grupo}\label{anx:evidencias}
+Capturas de la ejecución del sistema en el equipo del grupo (Windows, PowerShell, entorno virtual \texttt{.venv}), obtenidas al cierre del primer periodo.
+
+\captura{build_instancias.png}{Generación de las 35 instancias y de la instancia DEMO (\texttt{python -m bus\_sched build}).}{fig:cap-build}
+\captura[0.8\textwidth]{cli_profiles.png}{Perfiles de tráfico T0, T1 y T2 (\texttt{python -m bus\_sched profiles}).}{fig:cap-profiles}
+\captura{run_ls_RTI-01_T1.png}{List Scheduling sobre RTI-01 con tráfico T1 y diagrama de Gantt.}{fig:cap-ls}
+\captura{run_experiments_E1.png}{Ejecución del experimento E1 (\texttt{python experiments/run\_experiments.py}).}{fig:cap-e1}
+\captura[0.85\textwidth]{build_excel.png}{Generación del Excel de resultados (\texttt{python experiments/build\_excel.py}).}{fig:cap-build-excel}
+
+\section{Resultados por ruta}\label{anx:rutas}
+Resultados de las 35 rutas con LS, LPT y LS+R (experimento E3, familia de rutas reales). NA = vueltas no atendidas; $\Lmax$ en horas; $\rho$ = saturación de la flota. Datos completos en \texttt{results/E3/rutas\_reales.csv}.
+
+\input{tablas/anexo_rutas_e3}

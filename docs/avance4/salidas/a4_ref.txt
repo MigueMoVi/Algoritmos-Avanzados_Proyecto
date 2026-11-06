@@ -1,0 +1,11 @@
+$ python -m bus_sched compare --instance nueva.json --traffic T2 --algs ls,lpt,fb --step 5
+GEN-6x2-s7 · 2 buses · 6 vueltas · tráfico T2 · LB (si se atienden todas) = 406.3 min
+  algoritmo tipo         atendidas  L_max (min)  desbal. (min)  tiempo (ms)  validación
+  LS        heurística         5/6        399.6          110.7          0.1  OK
+  LPT       heurística         5/6        399.6          110.7          0.1  OK
+  FB        referencia         5/6        386.5           97.7       5568.2  OK
+  Verificación de resultados:
+   [OK] LS y LPT obtienen el mismo valor
+   [DIFERENCIA ESPERADA] FB reduce L_max en 13.1 min (3.3 %) respecto de LS: la heurística sale lo antes posible y no revisa decisiones; el método exacto explora todas las asignaciones y los retrasos que acortan el viaje
+   [DIFERENCIA ESPERADA] FB reduce L_max en 13.1 min (3.3 %) respecto de LPT: la heurística sale lo antes posible y no revisa decisiones; el método exacto explora todas las asignaciones y los retrasos que acortan el viaje
+  resumen -> results/comparacion_GEN-6x2-s7_T2.csv

@@ -1,0 +1,21 @@
+\begin{table}[H]
+\centering\small
+\caption{E3, escalabilidad: mediana de 5 instancias por tamaño (4.4 vueltas por bus, T1). Tiempo en ms; ev.\ = evaluaciones de $p_j(s)$; memoria pico de LS en KiB.}\label{tab:e3-esc}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{rrrrrrrrr}
+\toprule
+& & \multicolumn{2}{c}{LS} & \multicolumn{2}{c}{LPT} & \multicolumn{2}{c}{LS+R} & \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+$n$ & $m$ & tiempo & ev. & tiempo & ev. & tiempo & ev. & memoria \\
+\midrule
+50 & 11 & 2.1 & 1\,232 & 1.8 & 944 & 13.3 & 15\,400 & 10 \\
+100 & 23 & 8.4 & 5\,440 & 7.0 & 3\,891 & 30.7 & 32\,887 & 22 \\
+200 & 45 & 32.6 & 20\,841 & 26.4 & 15\,312 & 76.8 & 79\,777 & 50 \\
+400 & 91 & 128.1 & 83\,176 & 106.4 & 62\,349 & 230.4 & 209\,785 & 106 \\
+800 & 182 & 528.5 & 335\,264 & 441.0 & 247\,020 & 730.3 & 570\,726 & 216 \\
+1600 & 364 & 2\,128.4 & 1\,329\,096 & 1\,848.1 & 994\,925 & 2\,518.4 & 1\,794\,521 & 436 \\
+\midrule
+\multicolumn{2}{l}{Pendiente log-log} & 2.00 & 2.01 & 2.00 & 2.01 & 1.52 & 1.37 & 1.08 \\
+\bottomrule
+\end{tabular}
+\end{table}

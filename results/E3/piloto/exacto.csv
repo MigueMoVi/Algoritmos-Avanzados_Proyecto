@@ -1,0 +1,3 @@
+familia,instancia,n,m,semilla,trafico,algoritmo,atendidas,no_atendidas,Lmax_min,cota_min,brecha_pct,desbalance_min,tiempo_ms_mediana,tiempo_ms_min,tiempo_ms_max,memoria_pico_kib,evals_p,nodos,optimo_probado,violaciones,firma
+exacto,EXA-4x2-s0,4,2,0,T1,BnB,4,0,257.0028,237.5335,8.1964,38.9386,1.0555,1.0555,1.0555,36.9727,193,7,True,0,70df216d031d
+exacto,EXA-6x2-s0,6,2,0,T1,BnB,5,1,336.0409,312.9770,7.3692,46.1278,1.6016,1.6016,1.6016,48.1836,246,20,True,0,29228413ca73

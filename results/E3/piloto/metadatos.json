@@ -1,0 +1,205 @@
+{
+  "experimento": "E3 piloto",
+  "fecha": "2026-11-05T20:43:53",
+  "commit": "52135ae",
+  "version_paquete": "0.2.0",
+  "python": "3.13.18",
+  "sistema": "Linux-6.18.44-fc-v242-x86_64-with-glibc2.39",
+  "procesador": "x86_64",
+  "algoritmos": {
+    "ls": "LS",
+    "lpt": "LPT",
+    "lsr": "LS+R",
+    "bnb": "BnB",
+    "fb": "FB",
+    "cpsat": "CP-SAT"
+  },
+  "familias": {
+    "escalabilidad": {
+      "pregunta": "¿Cómo crecen el tiempo, la memoria y la operación dominante de LS, LPT y LS+R con el número de vueltas?",
+      "algoritmos": [
+        "ls",
+        "lpt",
+        "lsr"
+      ],
+      "tamanos_n": [
+        50,
+        100
+      ],
+      "vueltas_por_bus": 4.4,
+      "dispersion_base": 0.3,
+      "duracion_base_min": 120,
+      "semillas": [
+        0
+      ],
+      "trafico": [
+        "T1"
+      ],
+      "repeticiones_tiempo": 2
+    },
+    "exacto": {
+      "pregunta": "¿Cómo crecen el tiempo, los nodos y la memoria de Ramificación y Poda con el número de vueltas y de buses?",
+      "algoritmos": [
+        "bnb"
+      ],
+      "tamanos_n": [
+        4,
+        6
+      ],
+      "buses_m": [
+        2
+      ],
+      "dispersion_base": 0.3,
+      "duracion_base_min": 120,
+      "semillas": [
+        0
+      ],
+      "trafico": [
+        "T1"
+      ],
+      "repeticiones_tiempo": 1,
+      "limite_tiempo_s": 60
+    },
+    "calidad": {
+      "pregunta": "¿En qué condiciones de saturación y tráfico conviene cada heurística?",
+      "algoritmos": [
+        "ls",
+        "lpt",
+        "lsr"
+      ],
+      "n": 100,
+      "vueltas_por_bus": [
+        4.4
+      ],
+      "dispersion_base": 0.3,
+      "duracion_base_min": 120,
+      "semillas": [
+        0,
+        1
+      ],
+      "trafico": [
+        "T1"
+      ],
+      "repeticiones_tiempo": 1
+    },
+    "rutas_reales": {
+      "pregunta": "¿Cómo se comportan las heurísticas en las 35 rutas reales con los tres escenarios?",
+      "algoritmos": [
+        "ls",
+        "lpt",
+        "lsr"
+      ],
+      "trafico": [
+        "T1"
+      ],
+      "repeticiones_tiempo": 1,
+      "rutas": [
+        "RTI-01",
+        "RTU-22"
+      ]
+    }
+  },
+  "pendientes_loglog": {
+    "LS": {
+      "tiempo_ms_mediana": 2.123,
+      "evals_p": 2.22,
+      "memoria_pico_kib": 1.247
+    },
+    "LPT": {
+      "tiempo_ms_mediana": 1.954,
+      "evals_p": 2.157,
+      "memoria_pico_kib": 1.274
+    },
+    "LS+R": {
+      "tiempo_ms_mediana": 1.609,
+      "evals_p": 1.689,
+      "memoria_pico_kib": 1.047
+    }
+  },
+  "duracion_s": 2.5,
+  "verificacion": {
+    "controles": [
+      {
+        "control": "escalabilidad: todas las soluciones son válidas",
+        "ok": true
+      },
+      {
+        "control": "escalabilidad: dos ejecuciones dan los mismos resultados (salvo tiempo y memoria)",
+        "ok": true
+      },
+      {
+        "control": "escalabilidad: la cota inferior no supera L_max cuando se atienden todas",
+        "ok": true
+      },
+      {
+        "control": "escalabilidad: LS+R atiende lo mismo que LS sin aumentar L_max",
+        "ok": true
+      },
+      {
+        "control": "escalabilidad: archivo con 6 filas y sin valores faltantes en las métricas",
+        "ok": true
+      },
+      {
+        "control": "exacto: todas las soluciones son válidas",
+        "ok": true
+      },
+      {
+        "control": "exacto: dos ejecuciones dan los mismos resultados (salvo tiempo y memoria)",
+        "ok": true
+      },
+      {
+        "control": "exacto: la cota inferior no supera L_max cuando se atienden todas",
+        "ok": true
+      },
+      {
+        "control": "exacto: todos los óptimos quedaron probados",
+        "ok": true
+      },
+      {
+        "control": "exacto: archivo con 2 filas y sin valores faltantes en las métricas",
+        "ok": true
+      },
+      {
+        "control": "calidad: todas las soluciones son válidas",
+        "ok": true
+      },
+      {
+        "control": "calidad: dos ejecuciones dan los mismos resultados (salvo tiempo y memoria)",
+        "ok": true
+      },
+      {
+        "control": "calidad: la cota inferior no supera L_max cuando se atienden todas",
+        "ok": true
+      },
+      {
+        "control": "calidad: LS+R atiende lo mismo que LS sin aumentar L_max",
+        "ok": true
+      },
+      {
+        "control": "calidad: archivo con 6 filas y sin valores faltantes en las métricas",
+        "ok": true
+      },
+      {
+        "control": "rutas_reales: todas las soluciones son válidas",
+        "ok": true
+      },
+      {
+        "control": "rutas_reales: dos ejecuciones dan los mismos resultados (salvo tiempo y memoria)",
+        "ok": true
+      },
+      {
+        "control": "rutas_reales: la cota inferior no supera L_max cuando se atienden todas",
+        "ok": true
+      },
+      {
+        "control": "rutas_reales: LS+R atiende lo mismo que LS sin aumentar L_max",
+        "ok": true
+      },
+      {
+        "control": "rutas_reales: archivo con 6 filas y sin valores faltantes en las métricas",
+        "ok": true
+      }
+    ],
+    "todos_ok": true
+  }
+}

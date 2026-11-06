@@ -1,0 +1,85 @@
+{
+  "controles": [
+    {
+      "control": "escalabilidad: todas las soluciones son válidas",
+      "ok": true
+    },
+    {
+      "control": "escalabilidad: dos ejecuciones dan los mismos resultados (salvo tiempo y memoria)",
+      "ok": true
+    },
+    {
+      "control": "escalabilidad: la cota inferior no supera L_max cuando se atienden todas",
+      "ok": true
+    },
+    {
+      "control": "escalabilidad: LS+R atiende lo mismo que LS sin aumentar L_max",
+      "ok": true
+    },
+    {
+      "control": "escalabilidad: archivo con 6 filas y sin valores faltantes en las métricas",
+      "ok": true
+    },
+    {
+      "control": "exacto: todas las soluciones son válidas",
+      "ok": true
+    },
+    {
+      "control": "exacto: dos ejecuciones dan los mismos resultados (salvo tiempo y memoria)",
+      "ok": true
+    },
+    {
+      "control": "exacto: la cota inferior no supera L_max cuando se atienden todas",
+      "ok": true
+    },
+    {
+      "control": "exacto: todos los óptimos quedaron probados",
+      "ok": true
+    },
+    {
+      "control": "exacto: archivo con 2 filas y sin valores faltantes en las métricas",
+      "ok": true
+    },
+    {
+      "control": "calidad: todas las soluciones son válidas",
+      "ok": true
+    },
+    {
+      "control": "calidad: dos ejecuciones dan los mismos resultados (salvo tiempo y memoria)",
+      "ok": true
+    },
+    {
+      "control": "calidad: la cota inferior no supera L_max cuando se atienden todas",
+      "ok": true
+    },
+    {
+      "control": "calidad: LS+R atiende lo mismo que LS sin aumentar L_max",
+      "ok": true
+    },
+    {
+      "control": "calidad: archivo con 6 filas y sin valores faltantes en las métricas",
+      "ok": true
+    },
+    {
+      "control": "rutas_reales: todas las soluciones son válidas",
+      "ok": true
+    },
+    {
+      "control": "rutas_reales: dos ejecuciones dan los mismos resultados (salvo tiempo y memoria)",
+      "ok": true
+    },
+    {
+      "control": "rutas_reales: la cota inferior no supera L_max cuando se atienden todas",
+      "ok": true
+    },
+    {
+      "control": "rutas_reales: LS+R atiende lo mismo que LS sin aumentar L_max",
+      "ok": true
+    },
+    {
+      "control": "rutas_reales: archivo con 6 filas y sin valores faltantes en las métricas",
+      "ok": true
+    }
+  ],
+  "todos_ok": true
+}

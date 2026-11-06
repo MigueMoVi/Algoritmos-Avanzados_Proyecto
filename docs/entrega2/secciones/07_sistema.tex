@@ -1,0 +1,137 @@
+\section{Diseño e implementación del sistema}\label{sec:sistema}
+
+\subsection{Arquitectura}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_integracion.png}
+\caption{Arquitectura del sistema integrado: entradas, interfaz común, alternativas de solución y módulos compartidos.}\label{fig:integracion}
+\end{figure}
+
+El flujo es el mismo para todas las instancias y alternativas: lectura (Excel, JSON o generador) $\to$ validación de la instancia $\to$ resolución con el algoritmo elegido $\to$ validación independiente de la solución $\to$ métricas, CSV y diagramas. El código está en el repositorio del grupo, \href{https://github.com/MigueMoVi/Algoritmos-Avanzados_Proyecto}{\texttt{github.com/MigueMoVi/Algoritmos-Avanzados\_Proyecto}}.
+
+\begin{lstlisting}
+Algoritmos-Avanzados_Proyecto/
+|-- src/bus_sched/       timeutil · traffic · model · builder · validator · metrics · viz · cli
+|   `-- algorithms/      __init__ (interfaz común) · greedy (LS, LPT) · retime (LS+R)
+|                        bnb (B&B) · reference (fuerza bruta) · cpsat (prototipo opcional)
+|-- tests/               334 pruebas en 12 archivos, organizadas por categorías
+|-- experiments/         run_experiments (E1) · run_e2 (E2) · run_e3 + config_e3.json (E3)
+|                        build_excel · export_latex · figuras
+|-- data/                raw/ (Excel, 35 rutas) · instances/ (JSON) · traffic/ (perfiles JSON)
+|-- results/             E1_*.csv · E2_*.csv · E3/ · figuras · Excel
+`-- docs/                manual_tecnico.md · entrega2/ (esta monografía) · plan de aprendizaje · bitácoras
+\end{lstlisting}
+
+\subsection{Módulos}
+\begin{table}[H]
+\centering\small
+\caption{Módulos del paquete \texttt{bus\_sched}.}\label{tab:modulos}
+\begin{tabularx}{\textwidth}{L{4.6cm}Y}
+\toprule
+Módulo & Responsabilidad \\
+\midrule
+\texttt{timeutil.py} & Conversión HH:MM $\leftrightarrow$ minutos con validación estricta. \\
+\texttt{traffic.py} & Perfiles T0/T1/T2, $p_j(s)$ y su mínimo exacto en una ventana. \\
+\texttt{model.py} & Vueltas, buses, instancia (lectura y validación), línea de tiempo por bus y solución. \\
+\texttt{builder.py} & Excel $\to$ instancias, instancia manual, instancias aleatorias y fragmentos de rutas reales. \\
+\texttt{algorithms/\_\_init\_\_.py} & Registro \texttt{ALGORITHMS} y función común \texttt{solve}. \\
+\texttt{algorithms/greedy.py} & List Scheduling y LPT. \\
+\texttt{algorithms/retime.py} & LS+R: reprogramación de salidas por bus. \\
+\texttt{algorithms/bnb.py} & Ramificación y Poda y frentes de Pareto (\texttt{BusFront}). \\
+\texttt{algorithms/reference.py} & Fuerza bruta (referencia). \\
+\texttt{validator.py} & Verificación independiente de las siete restricciones. \\
+\texttt{metrics.py} & $\Lmax$, cota inferior, brecha, desbalance, utilización, saturación. \\
+\texttt{viz.py}, \texttt{cli.py} & Diagramas de Gantt y línea de comandos (\texttt{python -m bus\_sched}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Interfaz común para seleccionar y ejecutar algoritmos}
+Todas las alternativas tienen la firma \texttt{función(instancia, perfil) -> Schedule} y se registran en \texttt{ALGORITHMS} con su nombre, tipo y tamaño máximo. \texttt{solve(instancia, alg, perfil)} es el único punto de entrada que usan la línea de comandos, los experimentos y las pruebas. Así, una alternativa nueva (como LS+R en este periodo) se integra registrándola, sin modificar la lectura, la validación, las métricas ni las salidas.
+
+\salida{algorithms.txt}{Alternativas disponibles en la interfaz común.}{sal:algs}
+
+\begin{table}[H]
+\centering\small
+\caption{Comandos del sistema.}\label{tab:comandos}
+\begin{tabularx}{\textwidth}{L{6.0cm}Y}
+\toprule
+Comando & Función \\
+\midrule
+\texttt{build} & Genera las 35 instancias JSON y los perfiles desde el Excel. \\
+\texttt{generate --n --m --seed} & Instancia nueva reproducible. \\
+\texttt{generate --from-route --first --every --buses} & Fragmento de una ruta real. \\
+\texttt{run --alg ls|lpt|lsr|bnb|fb} & Resuelve una instancia: métricas, validación, CSV y Gantt. \\
+\texttt{compare --algs ls,lpt,lsr,bnb} & Resuelve la misma instancia con varias alternativas y verifica sus relaciones. \\
+\texttt{demo}, \texttt{profiles}, \texttt{algorithms} & Ejemplo manual, perfiles de tráfico, lista de alternativas. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Formatos y dependencias}
+Las instancias se guardan en JSON con horas HH:MM y duraciones en minutos; los perfiles de tráfico, en JSON con franjas (inicio, fin, factor). Cada ejecución produce un CSV con una fila por vuelta (ruta, vuelta, bus o \texttt{NO\_ASIGNADO}, ventana, salida, llegada, duración con tráfico y duración base). Los experimentos producen CSV con una fila por instancia, algoritmo y escenario, y un archivo \texttt{metadatos.json} con la configuración y el entorno (sección~\ref{sec:diseno-exp}). El formato completo está en el manual técnico (\texttt{docs/manual\_tecnico.md}).
+
+\begin{lstlisting}
+{"route": "RTI-01", "company": "E.T. SAYLLA S.A.", "day_start": "06:00", "day_end": "22:00",
+ "buses": [{"id": "RTI-01-B1", "lunch_r": "10:30", "lunch_d": "11:30", "lunch_min": 120}, ...],
+ "jobs":  [{"id": "RTI-01-J001", "base_min": 148.8, "r": "06:00", "d": "06:15", "nominal": "06:00"}, ...]}
+\end{lstlisting}
+
+Dependencias: Python $\ge$ 3.10, pandas, openpyxl, matplotlib y pytest (\texttt{requirements.txt}); OR-Tools es opcional. Ningún archivo depende de rutas absolutas.
+
+\subsection{Manejo de entradas inválidas}\label{sec:invalidas}
+Antes de resolver, toda entrada se valida. Los errores se informan con un mensaje claro, sin trazas internas de Python, y el programa termina con código de salida 2. Si una instancia tiene varios problemas, se listan juntos (hasta 15, con el número de los restantes).
+
+\begin{table}[H]
+\centering\small
+\caption{Entradas inválidas consideradas.}\label{tab:invalidas}
+\begin{tabularx}{\textwidth}{L{5.0cm}Y}
+\toprule
+Entrada & Respuesta \\
+\midrule
+Archivo inexistente, JSON mal formado o no UTF-8 & Se indica el archivo y, si aplica, la línea y la columna \\
+Campos faltantes o vacíos (\texttt{route}, \texttt{buses}, \texttt{jobs}, \texttt{id}, \texttt{base\_min}, \texttt{r}, \texttt{d}, \ldots) & Se indica el campo y la vuelta o bus \\
+Horas mal escritas o fuera de rango (\texttt{8h}, \texttt{25:00}, \texttt{07:75}) & Formato esperado HH:MM \\
+Números no válidos o no positivos en \texttt{base\_min} & Se rechaza la vuelta \\
+Ventana invertida ($r_j > d_j$) o vuelta que no cabe en la jornada & Se rechaza la vuelta \\
+Flota vacía, identificadores repetidos, almuerzo inválido & Se rechaza la instancia \\
+Ruta, perfil de tráfico o algoritmo desconocidos & Se listan las opciones válidas \\
+Instancia demasiado grande para B\&B o la fuerza bruta & Se indica el límite y se sugiere LS o un fragmento \\
+Parámetros no positivos (\texttt{--n}, \texttt{--m}, \texttt{--step}) & Se indica el parámetro \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\salida{invalidas.txt}{Respuesta del sistema ante entradas inválidas.}{sal:invalid}
+
+
+\subsection{Correspondencia entre pseudocódigo y código}
+\begin{table}[H]
+\centering\small
+\caption{Ubicación de cada algoritmo en el código.}\label{tab:correspondencia}
+\begin{tabularx}{\textwidth}{L{4.6cm}YL{2.4cm}}
+\toprule
+Pseudocódigo & Función & Archivo, línea \\
+\midrule
+Alg.~\ref{alg:tiempo} \textsc{TiempoViaje} & \texttt{TrafficProfile.travel\_time} & \texttt{traffic.py}, 91 \\
+Alg.~\ref{alg:hueco} \textsc{BuscarHueco} & \texttt{BusTimeline.find\_slot}, \texttt{\_lunch\_fits} & \texttt{model.py}, 322, 304 \\
+Alg.~\ref{alg:greedy} LS y LPT & \texttt{greedy\_schedule}, \texttt{list\_scheduling}, \texttt{lpt} & \texttt{greedy.py}, 31, 58, 63 \\
+Alg.~\ref{alg:lsr} LS+R & \texttt{ls\_retime}, \texttt{retime\_schedule} & \texttt{retime.py}, 73, 38 \\
+Alg.~\ref{alg:bnb} \textsc{RyP}, \textsc{Ramificar} & \texttt{branch\_and\_bound}, \texttt{rec} & \texttt{bnb.py}, 218, 255 \\
+Alg.~\ref{alg:frente} \textsc{ExpandirFrente}, \textsc{Pareto} & \texttt{BusFront.add}, \texttt{\_pareto} & \texttt{bnb.py}, 153, 195 \\
+Fuerza bruta & \texttt{brute\_force} & \texttt{reference.py}, 28 \\
+Validador & \texttt{validate} & \texttt{validator.py}, 16 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Decisiones técnicas}
+\begin{enumerate}
+  \item \textbf{Tiempo continuo en minutos} (\texttt{float}); HH:MM solo en entrada y salida.
+  \item \textbf{Almuerzo flexible con invariante}: una vuelta solo se acepta si después el almuerzo todavía cabe; se ubica al final en su inicio factible más temprano.
+  \item \textbf{Malla de 1 minuto} para las salidas retrasadas en B\&B, LS+R y la fuerza bruta, la misma resolución de las horas de las instancias.
+  \item \textbf{Separar asignación y horario} en LS+R: reprogramar después de asignar conserva las vueltas atendidas; retrasar durante la asignación las reducía.
+  \item \textbf{Validación independiente}: el validador recalcula todo desde la instancia y el perfil y no usa estructuras de los algoritmos.
+  \item \textbf{Errores de usuario con código 2} y mensaje claro; \textbf{errores de verificación con código 1}.
+  \item \textbf{Determinismo}: todos los desempates son explícitos (carga, salida, índice), así que la misma entrada produce siempre el mismo programa; las instancias aleatorias usan semillas fijas.
+\end{enumerate}

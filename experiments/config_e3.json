@@ -1,0 +1,51 @@
+{
+  "descripcion": "Diseño experimental definitivo (E3). Cada familia fija sus tamaños, semillas, repeticiones y escenarios de tráfico; el piloto usa una versión reducida de cada familia.",
+  "familias": {
+    "escalabilidad": {
+      "pregunta": "¿Cómo crecen el tiempo, la memoria y la operación dominante de LS, LPT y LS+R con el número de vueltas?",
+      "algoritmos": ["ls", "lpt", "lsr"],
+      "tamanos_n": [50, 100, 200, 400, 800, 1600],
+      "vueltas_por_bus": 4.4,
+      "dispersion_base": 0.3,
+      "duracion_base_min": 120,
+      "semillas": [0, 1, 2, 3, 4],
+      "trafico": ["T1"],
+      "repeticiones_tiempo": 3
+    },
+    "exacto": {
+      "pregunta": "¿Cómo crecen el tiempo, los nodos y la memoria de Ramificación y Poda con el número de vueltas y de buses?",
+      "algoritmos": ["bnb"],
+      "tamanos_n": [4, 6, 8, 10, 12],
+      "buses_m": [2, 3, 4],
+      "dispersion_base": 0.3,
+      "duracion_base_min": 120,
+      "semillas": [0, 1, 2],
+      "trafico": ["T1"],
+      "repeticiones_tiempo": 1,
+      "limite_tiempo_s": 60
+    },
+    "calidad": {
+      "pregunta": "¿En qué condiciones de saturación y tráfico conviene cada heurística?",
+      "algoritmos": ["ls", "lpt", "lsr"],
+      "n": 100,
+      "vueltas_por_bus": [3.0, 4.4, 6.0],
+      "dispersion_base": 0.3,
+      "duracion_base_min": 120,
+      "semillas": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+      "trafico": ["T0", "T1", "T2"],
+      "repeticiones_tiempo": 1
+    },
+    "rutas_reales": {
+      "pregunta": "¿Cómo se comportan las heurísticas en las 35 rutas reales con los tres escenarios?",
+      "algoritmos": ["ls", "lpt", "lsr"],
+      "trafico": ["T0", "T1", "T2"],
+      "repeticiones_tiempo": 1
+    }
+  },
+  "piloto": {
+    "escalabilidad": {"tamanos_n": [50, 100], "semillas": [0], "repeticiones_tiempo": 2},
+    "exacto": {"tamanos_n": [4, 6], "buses_m": [2], "semillas": [0]},
+    "calidad": {"vueltas_por_bus": [4.4], "semillas": [0, 1], "trafico": ["T1"]},
+    "rutas_reales": {"rutas": ["RTI-01", "RTU-22"], "trafico": ["T1"]}
+  }
+}

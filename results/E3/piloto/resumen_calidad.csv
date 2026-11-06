@@ -1,0 +1,4 @@
+trafico,vueltas_por_bus,algoritmo,instancias,no_atendidas,Lmax_medio_min,brecha_media_pct,tiempo_ms_mediana,tiempo_ms_max,memoria_pico_kib_mediana,evals_p_mediana,violaciones
+T1,4.400,LS,2,7,570.630,15.166,8.896,9.125,23.886,5372.500,0
+T1,4.400,LPT,2,11,591.998,20.521,7.293,7.770,27.430,4023.000,0
+T1,4.400,LS+R,2,7,558.641,12.746,31.014,34.148,271.457,37831.500,0

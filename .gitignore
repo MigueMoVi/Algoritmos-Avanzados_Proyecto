@@ -5,15 +5,18 @@ __pycache__/
 *.egg-info/
 results/*_LS_*.csv
 results/*_LPT_*.csv
+results/*_LS+R_*.csv
 results/*_BnB_*.csv
 results/*_CP-SAT_*.csv
+results/*_FB_*.csv
+results/comparacion_*.csv
 ~$*.xlsx
 
 # LaTeX
-docs/informe/*.aux
-docs/informe/*.log
-docs/informe/*.out
-docs/informe/*.toc
-docs/informe/*.fls
-docs/informe/*.fdb_latexmk
-docs/informe/*.synctex.gz
+docs/*/*.aux
+docs/*/*.log
+docs/*/*.out
+docs/*/*.toc
+docs/*/*.fls
+docs/*/*.fdb_latexmk
+docs/*/*.synctex.gz

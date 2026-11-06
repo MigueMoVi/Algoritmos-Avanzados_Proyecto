@@ -1,0 +1,35 @@
+\section{Conclusiones y recomendaciones}\label{sec:conclusiones}
+
+\subsection{Respuesta a los objetivos}
+\begin{enumerate}
+  \item \textbf{Implementación funcional.} El sistema implementa cuatro alternativas (LS, LPT, LS+R y Ramificación y Poda) y una referencia por fuerza bruta. Todas comparten entradas, validador, métricas y formato de salida a través de una interfaz común.
+  \item \textbf{Integración.} Las alternativas se eligen con \texttt{run} y se comparan con \texttt{compare}, que además verifica las relaciones esperadas entre resultados. Las entradas inválidas se rechazan con mensajes claros, y cualquier instancia nueva puede generarse o escribirse durante una sesión.
+  \item \textbf{Pruebas.} La batería de 334 pruebas, organizada en nueve categorías, cubre casos básicos, límite, adversos, aleatorios reproducibles, de referencia, de entradas, de integración y de escala. Las pruebas encontraron y permitieron corregir errores reales.
+  \item \textbf{Complejidad.} El análisis teórico ($O(n^2)$ para las heurísticas con densidad fija, exponencial para B\&B) coincide con las mediciones (pendientes de 2.00 y 2.01; crecimiento exponencial de nodos).
+  \item \textbf{Diseño experimental.} El diseño definitivo fija tamaños, semillas, repeticiones, métricas, variables controladas y formato de almacenamiento; el piloto comprobó con 20 controles que el procedimiento produce datos válidos, coherentes y reproducibles.
+  \item \textbf{Documentación.} El manual técnico, el plan de aprendizaje, la bitácora del proyecto y esta monografía documentan la instalación, el uso y la evolución del sistema.
+\end{enumerate}
+
+\subsection{Síntesis de hallazgos}
+\begin{itemize}
+  \item Con ventanas de inicio y tráfico, procesar las vueltas en orden temporal (LS) es mejor que priorizar las más largas (LPT): en las rutas reales, LS deja aproximadamente la mitad de vueltas sin atender (53\,\% en T1 y 47\,\% en T2).
+  \item Sin tráfico, LS es casi siempre óptima; con tráfico se aleja del óptimo un 5--6\,\% en promedio, sobre todo por no retrasar salidas.
+  \item Reprogramar las salidas después de asignar (LS+R) reduce esa distancia a 1.6--2.2\,\% en instancias pequeñas y mejora $\Lmax$ en todas las rutas reales con tráfico, sin perder vueltas.
+  \item La saturación de la flota determina cuántas vueltas quedan sin atender más que el algoritmo elegido.
+\end{itemize}
+
+\subsection{Lecciones aprendidas}
+\begin{itemize}
+  \item Un método exacto, aunque solo resuelva instancias pequeñas, permite descomponer el error de una heurística en sus causas y orientar la mejora.
+  \item Una mejora debe verificarse en todas las escalas: la primera variante con retrasos funcionaba en instancias pequeñas y empeoraba las rutas completas.
+  \item Las pruebas con propiedades e instancias aleatorias con semilla encuentran errores que los casos escritos a mano no cubren.
+  \item Contar la operación dominante hace que las conclusiones de escalabilidad no dependan del equipo.
+\end{itemize}
+
+\subsection{Recomendaciones y trabajo para la Entrega 3}
+\begin{itemize}
+  \item Usar LS+R para las rutas completas con tráfico y B\&B como referencia en fragmentos de hasta 10--12 vueltas.
+  \item Extender LS+R con una búsqueda local que intercambie vueltas entre buses o reinserte vueltas no atendidas, y medir su efecto contra el óptimo en las instancias de E2.
+  \item Evaluar la robustez de los programas frente a variaciones aleatorias de los tiempos de viaje (prototipo en \texttt{simulation.py}).
+  \item Completar las bitácoras individuales y la matriz de contribuciones de la Entrega 2 con las sesiones y commits de cada integrante, y preparar la demostración y la defensa individual.
+\end{itemize}

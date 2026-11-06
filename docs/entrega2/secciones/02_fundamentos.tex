@@ -1,0 +1,67 @@
+\section{Fundamentos y aprendizaje autónomo}\label{sec:fundamentos}
+
+\subsection{Conceptos y algoritmos}
+\textbf{Programación en máquinas paralelas idénticas.} $n$ trabajos con duración $p_j$ se reparten entre $m$ máquinas idénticas, y cada trabajo se ejecuta completo en una sola máquina (Pinedo, 2016). En la versión clásica ($P\,||\,C_{\max}$) se minimiza el instante en que termina la última máquina, que coincide con la carga de la máquina más cargada. Por eso la medida de equilibrio del proyecto es la \textbf{carga máxima $\Lmax$} (sección~\ref{sec:objetivo}).
+
+\textbf{List Scheduling (LS) y LPT.} LS recorre los trabajos en un orden dado y asigna cada uno a la máquina menos cargada; sin restricciones temporales, su carga máxima es a lo sumo $(2 - 1/m)$ veces el óptimo (Graham, 1966). LPT aplica la misma regla después de ordenar los trabajos de mayor a menor duración y mejora la garantía a $(4/3 - 1/(3m))$ (Graham, 1969). Estas garantías suponen que cualquier trabajo puede ejecutarse en cualquier momento; con ventanas y tráfico no se trasladan directamente y deben contrastarse experimentalmente.
+
+\textbf{Ventanas de inicio e indisponibilidad.} Si cada trabajo solo puede iniciar en $[r_j, d_j]$, el problema se acerca a la programación de intervalos, donde ya es difícil decidir si todos los trabajos caben (Kolen et al., 2007). El almuerzo convierte cada bus en una máquina con un periodo de indisponibilidad (Lee, 1996).
+
+\textbf{Tiempos dependientes del tiempo.} Cuando la duración de un trabajo depende de su inicio (Gawiejnowicz, 2008), el tiempo de viaje puede calcularse dividiendo el día en franjas de velocidad constante e integrando tramo por tramo (Ichoua, Gendreau y Potvin, 2003). Ese modelo cumple la \textbf{propiedad FIFO}: si $s_1 \le s_2$, entonces $s_1 + p(s_1) \le s_2 + p(s_2)$. Con tráfico, salir más tarde dentro de la ventana puede acortar el viaje sin llegar antes, lo que crea un compromiso entre la hora de llegada y la carga.
+
+\textbf{Ramificación y Poda.} Enumera implícitamente las soluciones en un árbol y descarta las ramas cuya cota no puede mejorar la mejor solución conocida (Land y Doig, 1960). Su eficacia depende de la calidad de la cota, del orden de exploración y de reglas de dominancia y simetría que eliminan ramas equivalentes (Brucker, 2007).
+
+\textbf{Frentes de Pareto y dominancia.} Cuando una decisión tiene dos criterios que compiten (aquí, terminar antes y acumular menos carga), basta conservar los estados no dominados: los que ningún otro supera en ambos criterios a la vez. Esta idea, propia de la programación dinámica, permite elegir de forma exacta las horas de salida de un bus sin enumerarlas todas.
+
+\textbf{Evaluación experimental de algoritmos.} El análisis asintótico se contrasta con mediciones controladas: repeticiones, semillas fijas, registro del entorno y conteo de la operación dominante, que no depende del equipo (Jain, 1991; McGeoch, 2012). La pendiente de una recta en escala log-log estima el exponente del crecimiento.
+
+\subsection{Fuentes y criterio de selección}
+Se usaron artículos con revisión por pares, libros de referencia y documentación oficial, seleccionados por su \textbf{pertinencia} para el modelo, su \textbf{confiabilidad} y la posibilidad de \textbf{verificar} sus afirmaciones con los datos o las pruebas del proyecto. Cuando una fuente ofrece una garantía teórica (por ejemplo, la de LPT), se comprobó si sus supuestos se cumplen en el problema; cuando no se cumplen, la afirmación se trata como hipótesis a contrastar.
+
+\begin{table}[H]
+\centering\small
+\caption{Fuentes principales y su uso.}\label{tab:fuentes}
+\begin{tabularx}{\textwidth}{L{6.4cm}Y}
+\toprule
+Fuente & Uso en el proyecto \\
+\midrule
+Graham (1966, 1969); Pinedo (2016); Garey y Johnson (1979) & Definición del problema, garantías de LS y LPT y complejidad. \\
+Ichoua, Gendreau y Potvin (2003); Gawiejnowicz (2008) & Modelo de tráfico por franjas, propiedad FIFO, tiempos dependientes de la hora. \\
+Lee (1996); Kolen et al. (2007) & Almuerzo como indisponibilidad; ventanas de inicio. \\
+Land y Doig (1960); Brucker (2007) & Ramificación y Poda, cotas y dominancia. \\
+Cormen et al. (2022) & Estructuras de datos y análisis de complejidad. \\
+Jain (1991); McGeoch (2012) & Diseño experimental y medición de rendimiento. \\
+Documentación oficial de Python, pytest, pandas y matplotlib & Implementación, pruebas y medición (\texttt{tracemalloc}, \texttt{perf\_counter}). \\
+Tabla de flota operativa 2020 & Parámetros de las rutas (documento de referencia, no oficial). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Conocimientos nuevos y estrategia de aprendizaje}
+El plan de aprendizaje (\texttt{docs/plan\_aprendizaje.md}) identifica cada necesidad, su responsable, la forma de adquirirla y verificarla y la evidencia en el repositorio. La tabla~\ref{tab:aprendizaje} resume las necesidades de ambos periodos. La estrategia fue la misma para todas: estudiar la fuente, aplicarla en un componente concreto y \textbf{verificar lo aprendido con una prueba automatizada o un cálculo independiente}. Cada integrante registra sus sesiones en su bitácora individual (Anexo~\ref{anx:bitacora}).
+
+\begin{table}[H]
+\centering\small
+\caption{Necesidades de aprendizaje y forma de verificación.}\label{tab:aprendizaje}
+\begin{tabularx}{\textwidth}{cL{3.6cm}YL{2.0cm}}
+\toprule
+\# & Conocimiento & Cómo se verificó & Responsable \\
+\midrule
+N1 & Tiempos de viaje por franjas y FIFO & Cálculo manual (103.67\,min) igual al programa; prueba automática de FIFO & Aguilar \\
+N2 & Garantías de LS y LPT & Peor caso clásico de LPT reproducido en una prueba (7\,h frente a 6\,h) & Choque \\
+N3 & Listas ordenadas con \texttt{bisect} & Línea de tiempo de cada bus y sus pruebas & Choque \\
+N4 & Pruebas con pytest & Plan de pruebas básicas, límite y adversas & Huacani \\
+N5 & Validación de restricciones & Soluciones alteradas a propósito, rechazadas por el validador & Huacani \\
+N6 & Lectura de datos con openpyxl/pandas & Regla general de vueltas igual a la hoja del Excel (4\,733 vueltas) & Moreano \\
+N7 & Visualización con matplotlib & Diagramas de Gantt y gráficos reproducibles & Moreano \\
+N8 & Métodos exactos de referencia & Prototipos de B\&B y CP-SAT & Aguilar, Huacani \\
+\midrule
+N9 & Ramificación y Poda: cotas, dominancia, simetría & Igual a la fuerza bruta en 90/90 casos (E2) y en las pruebas & Aguilar, Huacani \\
+N10 & Frentes de Pareto y programación de salidas & LS+R nunca empeora a LS en 60 casos aleatorios (20 semillas $\times$ 3 escenarios) y en las 35 rutas & Aguilar, Choque \\
+N11 & Pruebas aleatorias con semilla y marcadores & Batería de 334 pruebas organizada en categorías & Huacani \\
+N12 & Medición de tiempo, memoria y operaciones & Pendientes log-log contrastadas con la complejidad teórica & Moreano \\
+N13 & Diseño experimental reproducible & Piloto con 20 controles de validez y reproducibilidad & Moreano, Huacani \\
+N14 & Documentación técnica y \LaTeX & Manual técnico y esta monografía & Aguilar \\
+\bottomrule
+\end{tabularx}
+\end{table}

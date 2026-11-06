@@ -14,3 +14,20 @@ commit) y la dificultad resuelta.
 | N6 | Lectura y validación de datos con openpyxl/pandas | Moreano | Instancias y Excel | Documentación oficial; regla general de vueltas verificada contra la hoja | `builder.py`, `experiments/build_excel.py` |
 | N7 | Visualización reproducible con matplotlib | Moreano | Gantt y gráficos de resultados | Documentación de matplotlib | `viz.py`, `results/fig_*.png` |
 | N8 | Métodos exactos de referencia (Ramificación y Poda, CP-SAT) | Aguilar, Huacani | Referencia para instancias pequeñas en etapas posteriores | Land y Doig (1960); documentación de OR-Tools; prototipos iniciales | `algorithms/bnb.py`, `algorithms/cpsat.py` |
+
+---
+
+# Plan de aprendizaje autónomo — Entrega 2
+
+Necesidades nuevas surgidas en el segundo periodo. Los responsables siguen las áreas de la
+Entrega 1; cada integrante registra en su bitácora las sesiones reales (fecha, fuente, lo aprendido,
+archivo o commit donde lo aplicó, dificultad y solución).
+
+| # | Conocimiento requerido | Responsable | Para qué se usa | Cómo se adquiere y verifica | Evidencia |
+|---|---|---|---|---|---|
+| N9 | Ramificación y Poda: cotas, dominancia y simetría | Aguilar, Huacani | Método exacto para instancias pequeñas | Land y Doig (1960); Brucker (2007); equivalencia con fuerza bruta en 90/90 casos | `algorithms/bnb.py`, `tests/test_bnb.py` |
+| N10 | Frentes de Pareto y programación de salidas con tiempos dependientes de la hora | Aguilar, Choque | Horas de salida exactas en B&B y en LS+R | Ichoua et al. (2003); prueba LS+R ≤ LS en 60 casos aleatorios (20 semillas × 3 escenarios) | `algorithms/bnb.py` (`BusFront`), `algorithms/retime.py` |
+| N11 | Pruebas con instancias aleatorias reproducibles y marcadores de pytest | Huacani | Batería organizada por categorías | Documentación de pytest (markers, parametrize); semillas fijas | `tests/conftest.py`, `tests/test_aleatorias.py` |
+| N12 | Medición de rendimiento: `perf_counter`, `tracemalloc`, conteo de operaciones, ajuste log-log | Moreano | Análisis de complejidad empírico | Documentación de Python; contraste con la complejidad teórica | `experiments/run_e3.py` |
+| N13 | Diseño experimental reproducible (semillas, repeticiones, metadatos, piloto) | Moreano, Huacani | Experimentos preliminares | Jain (1991); McGeoch (2012); piloto con 20 controles | `experiments/config_e3.json`, `results/E3/` |
+| N14 | Documentación técnica y LaTeX | Aguilar | Manual técnico y monografía | Documentación de LaTeX y Markdown | `docs/manual_tecnico.md`, `docs/entrega2/` |

@@ -1,0 +1,14 @@
+$ python -m bus_sched demo --traffic T2 --algs ls,lpt
+Instancia manual: 3 buses, 8 vueltas, base 90 min, tráfico T2
+Ventanas: J1[06:00–06:30], J2[06:30–07:00], J3[07:00–07:30], J4[08:00–08:30], J5[09:30–10:30], J6[11:30–12:30], J7[16:30–17:00], J8[17:00–17:30]
+Cota inferior LB = 284.3 min
+
+[LS] atendidas = 8/8  L_max = 329.0 min  (validación: OK)
+   B1: J1 06:00–07:44 (103.7)  J4 08:00–09:44 (103.8)  J8 17:00–19:02 (121.5)  | carga 329.0 min
+   B2: J2 06:30–08:27 (117.0)  J5 09:30–11:00 (90.0)  J7 16:30–18:21 (111.0)  | carga 318.0 min
+   B3: J3 07:00–08:57 (117.0)  J6 11:30–13:12 (102.0)  | carga 219.0 min
+
+[LPT] atendidas = 8/8  L_max = 333.2 min  (validación: OK)
+   B1: J1 06:00–07:44 (103.7)  J6 12:30–14:18 (108.0)  J8 17:00–19:02 (121.5)  | carga 333.2 min
+   B2: J2 06:30–08:27 (117.0)  J4 08:27–10:05 (97.6)  J5 10:05–11:35 (90.0)  | carga 304.6 min
+   B3: J3 07:00–08:57 (117.0)  J7 16:30–18:21 (111.0)  | carga 228.0 min

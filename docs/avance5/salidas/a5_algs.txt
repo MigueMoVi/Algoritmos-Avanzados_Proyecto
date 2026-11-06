@@ -1,0 +1,6 @@
+$ python -m bus_sched algorithms
+  ls     LS      heurística  sin límite de tamaño   List Scheduling: orden por inicio de ventana, bus factible de menor carga
+  lpt    LPT     heurística  sin límite de tamaño   Longest Processing Time: orden por duración con tráfico, de mayor a menor
+  bnb    BnB     exacto      hasta 14 vueltas       Ramificación y Poda: óptimo lexicográfico para instancias pequeñas
+  fb     FB      referencia  hasta 6 vueltas        Fuerza bruta: enumeración completa, sólo para verificar (con más de 4 vueltas use --step 5)
+  cpsat  CP-SAT  referencia  hasta 20 vueltas       Modelo CP-SAT (opcional, requiere ortools)

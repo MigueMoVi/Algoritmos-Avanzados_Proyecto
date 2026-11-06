@@ -1,0 +1,6 @@
+$ python -m bus_sched run --instance nueva.json --alg ls --traffic T2
+GEN-6x2-s7 (Sintética) · 2 buses · 6 vueltas · algoritmo LS · tráfico T2
+  L_max = 6.660 h | L_min = 4.815 h | desbalance = 1.845 h | cota inf. = 5.558 h | gap = 19.8 %
+  asignados = 5/6 | utilización = 41.0 % | sobrecosto tráfico = 14.8 % | tiempo = 0.1 ms
+  VALIDACIÓN: OK (0 violaciones)
+  asignaciones -> results/GEN-6x2-s7_LS_T2.csv

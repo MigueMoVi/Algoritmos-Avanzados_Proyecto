@@ -1,0 +1,32 @@
+$ python experiments/run_e3.py --piloto
+E3 piloto · commit 52135ae · Python 3.13.18
+  escalabilidad: 6 filas en 0 s
+  exacto: 2 filas en 0 s
+  calidad: 6 filas en 1 s
+  rutas_reales: 6 filas en 1 s
+  segunda ejecución para comprobar reproducibilidad ...
+  escalabilidad: 6 filas en 1 s
+  exacto: 2 filas en 0 s
+  calidad: 6 filas en 1 s
+  rutas_reales: 6 filas en 1 s
+   [OK] escalabilidad: todas las soluciones son válidas
+   [OK] escalabilidad: dos ejecuciones dan los mismos resultados (salvo tiempo y memoria)
+   [OK] escalabilidad: la cota inferior no supera L_max cuando se atienden todas
+   [OK] escalabilidad: LS+R atiende lo mismo que LS sin aumentar L_max
+   [OK] escalabilidad: archivo con 6 filas y sin valores faltantes en las métricas
+   [OK] exacto: todas las soluciones son válidas
+   [OK] exacto: dos ejecuciones dan los mismos resultados (salvo tiempo y memoria)
+   [OK] exacto: la cota inferior no supera L_max cuando se atienden todas
+   [OK] exacto: todos los óptimos quedaron probados
+   [OK] exacto: archivo con 2 filas y sin valores faltantes en las métricas
+   [OK] calidad: todas las soluciones son válidas
+   [OK] calidad: dos ejecuciones dan los mismos resultados (salvo tiempo y memoria)
+   [OK] calidad: la cota inferior no supera L_max cuando se atienden todas
+   [OK] calidad: LS+R atiende lo mismo que LS sin aumentar L_max
+   [OK] calidad: archivo con 6 filas y sin valores faltantes en las métricas
+   [OK] rutas_reales: todas las soluciones son válidas
+   [OK] rutas_reales: dos ejecuciones dan los mismos resultados (salvo tiempo y memoria)
+   [OK] rutas_reales: la cota inferior no supera L_max cuando se atienden todas
+   [OK] rutas_reales: LS+R atiende lo mismo que LS sin aumentar L_max
+   [OK] rutas_reales: archivo con 6 filas y sin valores faltantes en las métricas
+Listo en 5 s. Resultados en results/E3/piloto

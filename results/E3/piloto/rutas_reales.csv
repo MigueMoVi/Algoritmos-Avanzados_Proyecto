@@ -1,0 +1,7 @@
+familia,instancia,n,m,semilla,trafico,algoritmo,atendidas,no_atendidas,Lmax_min,cota_min,brecha_pct,desbalance_min,tiempo_ms_mediana,tiempo_ms_min,tiempo_ms_max,memoria_pico_kib,evals_p,nodos,optimo_probado,violaciones,firma
+rutas_reales,RTI-01,103,35,,T1,LS,103,0,466.3383,423.7870,10.0407,153.9269,12.7545,12.7545,12.7545,28.6826,6782,,,0,4b81f1b8f1df
+rutas_reales,RTI-01,103,35,,T1,LPT,100,3,584.0008,412.4813,41.5824,277.7436,9.9029,9.9029,9.9029,32.4570,5391,,,0,8b601e5dbf5e
+rutas_reales,RTI-01,103,35,,T1,LS+R,103,0,458.9493,423.7870,8.2971,153.4610,66.4533,66.4533,66.4533,1244.4258,54925,,,0,7eb788327ac3
+rutas_reales,RTU-22,127,19,,T1,LS,102,25,776.2908,666.8227,16.4164,140.8113,6.1224,6.1224,6.1224,25.1904,3934,,,0,256d04fc0f97
+rutas_reales,RTU-22,127,19,,T1,LPT,88,39,769.8369,590.5318,30.3633,247.5418,6.4714,6.4714,6.4714,26.9180,4536,,,0,81745b93cbc8
+rutas_reales,RTU-22,127,19,,T1,LS+R,102,25,775.4578,666.8227,16.2914,150.2947,18.3842,18.3842,18.3842,154.2539,18054,,,0,e7bda5b4beb3

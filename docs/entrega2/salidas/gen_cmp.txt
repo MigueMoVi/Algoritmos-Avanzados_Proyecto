@@ -1,0 +1,16 @@
+$ python -m bus_sched compare --instance nueva.json --traffic T2 --algs ls,lpt,lsr,bnb,fb --step 5
+GEN-6x2-s7 · 2 buses · 6 vueltas · tráfico T2 · LB (si se atienden todas) = 406.3 min
+  algoritmo tipo         atendidas  L_max (min)  desbal. (min)  tiempo (ms)  validación
+  LS        heurística         5/6        399.6          110.7          0.1  OK
+  LPT       heurística         5/6        399.6          110.7          0.1  OK
+  LS+R      heurística         5/6        387.7          108.0          0.3  OK
+  BnB       exacto             5/6        386.5          106.8          1.6  OK
+  FB        referencia         5/6        386.5           97.7       4765.6  OK
+  Verificación de resultados:
+   [OK] B&B y fuerza bruta obtienen el mismo óptimo (deben coincidir)
+   [OK] LS y LPT obtienen el mismo valor
+   [DIFERENCIA ESPERADA] LS+R reduce L_max en 11.9 min (3.0 %) respecto de LS con las mismas vueltas: reprograma las salidas de cada bus
+   [DIFERENCIA ESPERADA] BnB reduce L_max en 13.1 min (3.3 %) respecto de LS: la heurística fija la asignación sin revisarla; el método exacto explora todas las asignaciones y los retrasos que acortan el viaje
+   [DIFERENCIA ESPERADA] BnB reduce L_max en 13.1 min (3.3 %) respecto de LPT: la heurística fija la asignación sin revisarla; el método exacto explora todas las asignaciones y los retrasos que acortan el viaje
+   [DIFERENCIA ESPERADA] BnB reduce L_max en 1.2 min (0.3 %) respecto de LS+R: la heurística fija la asignación sin revisarla; el método exacto explora todas las asignaciones y los retrasos que acortan el viaje
+  resumen -> results/comparacion_GEN-6x2-s7_T2.csv

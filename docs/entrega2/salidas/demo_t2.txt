@@ -1,0 +1,34 @@
+$ python -m bus_sched compare --route DEMO --traffic T2 --detail
+DEMO · 3 buses · 8 vueltas · tráfico T2 · LB (si se atienden todas) = 284.3 min
+  algoritmo tipo         atendidas  L_max (min)  desbal. (min)  tiempo (ms)  validación
+  LS        heurística         8/8        329.0          110.0          0.1  OK
+  LPT       heurística         8/8        333.2          105.2          0.1  OK
+  LS+R      heurística         8/8        322.1          109.3          2.9  OK
+  BnB       exacto             8/8        311.6           73.1         31.2  OK
+  Verificación de resultados:
+   [DIFERENCIA ESPERADA] LS y LPT difieren: ordenan las vueltas con criterios distintos (inicio de ventana frente a duración con tráfico)
+   [DIFERENCIA ESPERADA] LS+R reduce L_max en 6.9 min (2.1 %) respecto de LS con las mismas vueltas: reprograma las salidas de cada bus
+   [DIFERENCIA ESPERADA] BnB reduce L_max en 17.4 min (5.3 %) respecto de LS: la heurística fija la asignación sin revisarla; el método exacto explora todas las asignaciones y los retrasos que acortan el viaje
+   [DIFERENCIA ESPERADA] BnB reduce L_max en 21.6 min (6.5 %) respecto de LPT: la heurística fija la asignación sin revisarla; el método exacto explora todas las asignaciones y los retrasos que acortan el viaje
+   [DIFERENCIA ESPERADA] BnB reduce L_max en 10.5 min (3.3 %) respecto de LS+R: la heurística fija la asignación sin revisarla; el método exacto explora todas las asignaciones y los retrasos que acortan el viaje
+
+  [LS]
+   DEMO-B1: J1 06:00–07:44 (103.7)  J4 08:00–09:44 (103.8)  J8 17:00–19:02 (121.5)  | carga 329.0 min
+   DEMO-B2: J2 06:30–08:27 (117.0)  J5 09:30–11:00 (90.0)  J7 16:30–18:21 (111.0)  | carga 318.0 min
+   DEMO-B3: J3 07:00–08:57 (117.0)  J6 11:30–13:12 (102.0)  | carga 219.0 min
+
+  [LPT]
+   DEMO-B1: J1 06:00–07:44 (103.7)  J6 12:30–14:18 (108.0)  J8 17:00–19:02 (121.5)  | carga 333.2 min
+   DEMO-B2: J2 06:30–08:27 (117.0)  J4 08:27–10:05 (97.6)  J5 10:05–11:35 (90.0)  | carga 304.6 min
+   DEMO-B3: J3 07:00–08:57 (117.0)  J7 16:30–18:21 (111.0)  | carga 228.0 min
+
+  [LS+R]
+   DEMO-B1: J1 06:00–07:44 (103.7)  J4 08:30–10:07 (96.9)  J8 17:00–19:02 (121.5)  | carga 322.1 min
+   DEMO-B2: J2 06:30–08:27 (117.0)  J5 09:30–11:00 (90.0)  J7 16:30–18:21 (111.0)  | carga 318.0 min
+   DEMO-B3: J3 07:30–09:21 (110.8)  J6 11:30–13:12 (102.0)  | carga 212.8 min
+
+  [BnB]
+   DEMO-B1: J1 06:00–07:44 (103.7)  J4 08:30–10:07 (96.9)  J7 16:30–18:21 (111.0)  | carga 311.6 min
+   DEMO-B2: J2 06:30–08:27 (117.0)  J8 17:00–19:02 (121.5)  | carga 238.5 min
+   DEMO-B3: J3 07:30–09:21 (110.8)  J5 09:30–11:00 (90.0)  J6 11:30–13:12 (102.0)  | carga 302.8 min
+  resumen -> results/comparacion_DEMO_T2.csv

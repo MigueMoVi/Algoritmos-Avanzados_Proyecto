@@ -1,17 +1,21 @@
 """Interfaz de línea de comandos.
 
-Entrega 1 (algoritmos implementados y evaluados: LS y LPT):
-    python -m bus_sched build                       # Excel -> data/instances/*.json (35 rutas)
-    python -m bus_sched profiles                    # perfiles de tráfico T0/T1/T2
-    python -m bus_sched demo --traffic T2           # ejemplo manual con LS y LPT
-    python -m bus_sched run --route RTI-01 --alg ls --traffic T1 [--gantt]
-    python -m bus_sched run --instance mi.json --alg lpt
+Instancias y datos:
+    python -m bus_sched build                        # Excel -> data/instances/*.json (35 rutas)
+    python -m bus_sched profiles                     # perfiles de tráfico T0/T1/T2
+    python -m bus_sched generate --n 8 --m 3 --seed 7 --out nueva.json
+    python -m bus_sched generate --from-route RTI-01 --first 10 --every 10 --buses 3 --out frag.json
 
-Mecanismos de referencia previstos para etapas posteriores (prototipos, no
-forman parte de la evaluación de la Entrega 1):
-    python -m bus_sched run --instance pequeña.json --alg bnb | cpsat
-    python -m bus_sched demo --referencia           # agrega B&B y CP-SAT al ejemplo manual
-    python -m bus_sched simulate ...                # evaluación de robustez (Monte Carlo)
+Resolver (misma entrada, misma salida para todos los algoritmos):
+    python -m bus_sched run --route RTI-01 --alg ls --traffic T1 [--gantt]
+    python -m bus_sched run --instance nueva.json --alg bnb --traffic T2
+    python -m bus_sched compare --instance nueva.json --algs ls,lpt,lsr,bnb --traffic T2
+    python -m bus_sched demo --traffic T2            # ejemplo manual con LS, LPT, LS+R y B&B
+    python -m bus_sched algorithms                   # algoritmos disponibles
+
+Algoritmos: ls (List Scheduling), lpt (LPT), lsr (LS + reprogramación de salidas),
+bnb (Ramificación y Poda, exacto, hasta 14 vueltas), fb (fuerza bruta, referencia
+para hasta 6 vueltas), cpsat (referencia opcional, requiere ortools).
 """
 
 from __future__ import annotations
@@ -19,14 +23,15 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import os
 import sys
 from pathlib import Path
 
-from .algorithms import ALGORITHMS, branch_and_bound
-from .builder import from_excel, manual_instance
+from .algorithms import ALGORITHMS, InstanceTooLarge, solve
+from .algorithms.bnb import schedule_value
+from .builder import from_excel, manual_instance, random_instance, subinstance
 from .metrics import compute_metrics, lower_bound
-from .model import Instance
-from .simulation import simulate
+from .model import Instance, InstanceError, Schedule
 from .timeutil import min_to_hhmm
 from .traffic import PROFILES, get_profile
 from .validator import validate
@@ -34,29 +39,47 @@ from .validator import validate
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
 RESULTS = ROOT / "results"
+TOL = 1e-6
+
+
+class UserError(Exception):
+    """Error de uso: se informa con un mensaje claro y código de salida 2."""
+
+
+def _show(path: Path) -> str:
+    """Ruta relativa al directorio actual cuando es posible (salida más legible)."""
+    try:
+        return os.path.relpath(path)
+    except ValueError:            # otra unidad en Windows
+        return str(path)
 
 
 def _load_instance(args) -> Instance:
     if getattr(args, "instance", None):
         return Instance.load(args.instance)
-    if args.route.upper() == "DEMO":
+    route = args.route.strip()
+    if route.upper() == "DEMO":
         return manual_instance()
-    p = DATA / "instances" / f"{args.route}.json"
+    p = DATA / "instances" / f"{route}.json"
     if not p.exists():
-        sys.exit(f"No existe {p}. Ejecute primero: python -m bus_sched build")
+        known = sorted(x.stem for x in (DATA / "instances").glob("*.json"))
+        if not known:
+            raise UserError(f"No existe {_show(p)}. Ejecute primero: python -m bus_sched build")
+        raise UserError(f"Ruta desconocida '{route}'. Rutas disponibles: "
+                        f"{', '.join(known[:8])}{' ...' if len(known) > 8 else ''}")
     return Instance.load(p)
 
 
-def _solve(inst, alg, profile):
-    if alg == "bnb":
-        return branch_and_bound(inst, profile)
-    if alg == "cpsat":
-        from .algorithms.cpsat import cpsat_solve
-        return cpsat_solve(inst, profile)
-    return ALGORITHMS[alg](inst, profile)
+def _parse_algs(text: str) -> list[str]:
+    algs = [a.strip().lower() for a in text.split(",") if a.strip()]
+    unknown = [a for a in algs if a not in ALGORITHMS]
+    if not algs or unknown:
+        raise UserError(f"Algoritmo(s) desconocido(s): {', '.join(unknown) or text!r}. "
+                        f"Opciones: {', '.join(ALGORITHMS)}")
+    return algs
 
 
-def _write_csv(rows, path):
+def _write_csv(rows, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
@@ -73,9 +96,24 @@ def _print_metrics(m: dict) -> None:
           f"{m['sobrecosto_trafico_pct']:.1f} % | tiempo = {m['tiempo_ejecucion_ms']:.1f} ms")
 
 
+def _print_search(sch: Schedule) -> None:
+    x = sch.extra
+    if "nodos" in x:
+        print(f"  búsqueda: {x['nodos']} nodos, {x['podas_cota']} podas por cota | "
+              f"óptimo probado: {'sí' if x['optimo_probado'] else 'NO'} | {x['mejor_solucion']}")
+        if x.get("timeout"):
+            print("  AVISO: se alcanzó el límite de tiempo; se informa la mejor solución encontrada")
+        if not x.get("orden_cronologico_garantizado", True):
+            print("  AVISO: hay vueltas que podrían invertir su orden en un bus; el resultado es "
+                  "óptimo sólo entre programas cronológicos")
+
+
+# ---------------------------------------------------------------- comandos
 def cmd_build(args) -> None:
     out = DATA / "instances"
     out.mkdir(parents=True, exist_ok=True)
+    if not Path(args.excel).is_file():
+        raise UserError(f"No existe el Excel {args.excel}")
     insts = from_excel(args.excel)
     for inst in insts:
         inst.save(out / f"{inst.route}.json")
@@ -84,31 +122,170 @@ def cmd_build(args) -> None:
     tdir.mkdir(parents=True, exist_ok=True)
     for name in PROFILES:
         get_profile(name).save(tdir / f"perfil_{name}.json")
-    print(f"{len(insts)} instancias + DEMO escritas en {out}; perfiles en {tdir}")
+    print(f"{len(insts)} instancias + DEMO escritas en {_show(out)}; perfiles en {_show(tdir)}")
 
 
 def cmd_run(args) -> None:
     inst = _load_instance(args)
     profile = get_profile(args.traffic)
-    sch = _solve(inst, args.alg, profile)
+    sch = solve(inst, args.alg, profile, time_limit_s=args.time_limit, step=args.step)
     errors = validate(sch, profile)
     m = compute_metrics(sch, profile)
     print(f"{inst.route} ({inst.company}) · {inst.m} buses · {inst.n} vueltas · "
           f"algoritmo {sch.algorithm} · tráfico {profile.name}")
     _print_metrics(m)
+    _print_search(sch)
     print("  VALIDACIÓN:", "OK (0 violaciones)" if not errors else f"{len(errors)} violaciones")
     for e in errors[:10]:
         print("   -", e)
     out = Path(args.out) if args.out else RESULTS / f"{inst.route}_{sch.algorithm}_{profile.name}.csv"
     _write_csv(sch.to_rows(), out)
-    print("  asignaciones ->", out)
+    print("  asignaciones ->", _show(out))
     if args.gantt:
         from .viz import gantt
         g = out.with_suffix(".png")
         gantt(sch, profile, g)
-        print("  Gantt ->", g)
+        print("  Gantt ->", _show(g))
     if errors:
         sys.exit(1)
+
+
+def compare(inst: Instance, profile, algs: list[str], time_limit_s: float | None = None,
+            step: float = 1.0):
+    """Resuelve la misma instancia con varios algoritmos y verifica los resultados.
+
+    Devuelve (filas, programas, verificaciones). Cada verificación es
+    (estado, mensaje) con estado 'OK', 'DIFERENCIA ESPERADA' o 'ERROR'.
+    """
+    lb = lower_bound(inst, profile)
+    rows, schedules = [], {}
+    for alg in algs:
+        sch = solve(inst, alg, profile, time_limit_s=time_limit_s, step=step)
+        errs = validate(sch, profile)
+        m = compute_metrics(sch, profile)
+        schedules[alg] = sch
+        rows.append({
+            "ruta": inst.route, "trafico": profile.name, "algoritmo": sch.algorithm,
+            "tipo": ALGORITHMS[alg].kind, "atendidas": m["asignados"], "vueltas": m["trabajos"],
+            "Lmax_min": round(m["Lmax_h"] * 60, 3), "cota_inferior_min": round(lb, 3),
+            "desbalance_min": round(m["desbalance_h"] * 60, 3),
+            "tiempo_ms": round(m["tiempo_ejecucion_ms"], 2),
+            "optimo_probado": sch.extra.get("optimo_probado", ""),
+            "violaciones": len(errs),
+        })
+    checks: list[tuple[str, str]] = []
+    for r in rows:
+        if r["violaciones"]:
+            checks.append(("ERROR", f"{r['algoritmo']}: {r['violaciones']} violaciones"))
+    val = {a: schedule_value(s) for a, s in schedules.items()}
+    name = {a: schedules[a].algorithm for a in schedules}
+
+    def same(a, b):
+        return val[a][0] == val[b][0] and abs(val[a][1] - val[b][1]) <= 1e-6
+
+    exact = [a for a in ("bnb", "fb") if a in val]
+    if len(exact) == 2:
+        if same("bnb", "fb"):
+            checks.append(("OK", "B&B y fuerza bruta obtienen el mismo óptimo (deben coincidir)"))
+        else:
+            checks.append(("ERROR", f"B&B {val['bnb']} distinto de fuerza bruta {val['fb']}"))
+    if "ls" in val and "lpt" in val:
+        if same("ls", "lpt"):
+            checks.append(("OK", "LS y LPT obtienen el mismo valor"))
+        else:
+            checks.append(("DIFERENCIA ESPERADA",
+                           "LS y LPT difieren: ordenan las vueltas con criterios distintos "
+                           "(inicio de ventana frente a duración con tráfico)"))
+    if "ls" in val and "lsr" in val:
+        (ub, lb_), (ur, lr) = val["ls"], val["lsr"]
+        if ur != ub or lr > lb_ + TOL:
+            checks.append(("ERROR", "LS+R debe atender las mismas vueltas que LS sin aumentar L_max"))
+        elif same("ls", "lsr"):
+            checks.append(("OK", "LS+R conserva el valor de LS (no hay retrasos que acorten el viaje)"))
+        else:
+            checks.append(("DIFERENCIA ESPERADA",
+                           f"LS+R reduce L_max en {lb_ - lr:.1f} min ({100 * (lb_ - lr) / lb_:.1f} %) "
+                           "respecto de LS con las mismas vueltas: reprograma las salidas de cada bus"))
+    for e in exact[:1]:                 # B&B (o la fuerza bruta si es el único exacto)
+        for h in ("ls", "lpt", "lsr"):
+            if h not in val:
+                continue
+            (ue, le), (uh, lh) = val[e], val[h]
+            if (ue, le) > (uh, lh + TOL):
+                checks.append(("ERROR", f"{name[e]} es peor que {name[h]}: un método exacto "
+                                        "nunca puede ser peor que una heurística"))
+            elif same(e, h):
+                checks.append(("OK", f"{name[h]} alcanza el óptimo de {name[e]}"))
+            elif ue < uh:
+                checks.append(("DIFERENCIA ESPERADA",
+                               f"{name[e]} atiende {uh - ue} vuelta(s) más que {name[h]}"))
+            else:
+                checks.append(("DIFERENCIA ESPERADA",
+                               f"{name[e]} reduce L_max en {lh - le:.1f} min "
+                               f"({100 * (lh - le) / lh:.1f} %) respecto de {name[h]}: la heurística "
+                               "fija la asignación sin revisarla; el método exacto explora todas "
+                               "las asignaciones y los retrasos que acortan el viaje"))
+    return rows, schedules, checks
+
+
+def cmd_compare(args) -> None:
+    inst = _load_instance(args)
+    profile = get_profile(args.traffic)
+    algs = _parse_algs(args.algs)
+    big = [a for a in algs if ALGORITHMS[a].max_jobs and inst.n > ALGORITHMS[a].max_jobs]
+    if big:
+        raise UserError(f"La instancia tiene {inst.n} vueltas; "
+                        + ", ".join(f"{ALGORITHMS[a].name} admite hasta {ALGORITHMS[a].max_jobs}"
+                                    for a in big)
+                        + ". Quite esos algoritmos o use un fragmento (generate --from-route).")
+    rows, schedules, checks = compare(inst, profile, algs, args.time_limit, args.step)
+    print(f"{inst.route} · {inst.m} buses · {inst.n} vueltas · tráfico {profile.name} · "
+          f"LB (si se atienden todas) = {rows[0]['cota_inferior_min']:.1f} min")
+    print(f"  {'algoritmo':<10}{'tipo':<12}{'atendidas':>10}{'L_max (min)':>13}"
+          f"{'desbal. (min)':>15}{'tiempo (ms)':>13}  validación")
+    for r in rows:
+        print(f"  {r['algoritmo']:<10}{r['tipo']:<12}{str(r['atendidas']) + '/' + str(r['vueltas']):>10}"
+              f"{r['Lmax_min']:>13.1f}{r['desbalance_min']:>15.1f}{r['tiempo_ms']:>13.1f}  "
+              f"{'OK' if not r['violaciones'] else str(r['violaciones']) + ' violaciones'}")
+    print("  Verificación de resultados:")
+    for state, msg in checks:
+        print(f"   [{state}] {msg}")
+    if args.detail:
+        for alg, sch in schedules.items():
+            print(f"\n  [{sch.algorithm}]")
+            for bus, items in sch.by_bus().items():
+                seq = "  ".join(f"{a.job_id} {min_to_hhmm(a.start)}–{min_to_hhmm(a.end)} "
+                                f"({a.duration:.1f})" for a in items)
+                print(f"   {bus}: {seq or '—'}  | carga {sum(a.duration for a in items):.1f} min")
+            if sch.unassigned:
+                print(f"   no atendidas: {', '.join(sch.unassigned)}")
+    out = Path(args.out) if args.out else RESULTS / f"comparacion_{inst.route}_{profile.name}.csv"
+    _write_csv(rows, out)
+    for alg, sch in schedules.items():
+        _write_csv(sch.to_rows(), out.with_name(f"{inst.route}_{sch.algorithm}_{profile.name}.csv"))
+    print("  resumen ->", _show(out))
+    if any(state == "ERROR" for state, _ in checks):
+        sys.exit(1)
+
+
+def cmd_generate(args) -> None:
+    if args.from_route:
+        args.route, args.instance = args.from_route, None
+        inst = subinstance(_load_instance(args), args.first, args.buses, args.start, args.every)
+    else:
+        if args.n <= 0 or args.m <= 0:
+            raise UserError("--n y --m deben ser enteros positivos")
+        if args.base <= 0:
+            raise UserError("--base debe ser positivo")
+        inst = random_instance(args.n, args.m, seed=args.seed, base=args.base,
+                               route=args.name or f"GEN-{args.n}x{args.m}-s{args.seed}")
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    inst.save(out)
+    Instance.load(out)                        # comprueba que el archivo se relee y es válido
+    print(f"Instancia {inst.route}: {inst.n} vueltas, {inst.m} buses -> {_show(out)}")
+    for j in sorted(inst.jobs, key=lambda j: j.r):
+        print(f"   {j.id}: base {j.base:.1f} min, ventana {min_to_hhmm(j.r)}–{min_to_hhmm(j.d)}")
 
 
 def cmd_demo(args) -> None:
@@ -117,9 +294,11 @@ def cmd_demo(args) -> None:
     print(f"Instancia manual: {inst.m} buses, {inst.n} vueltas, base 90 min, tráfico {profile.name}")
     print("Ventanas:", ", ".join(f"{j.id}[{min_to_hhmm(j.r)}–{min_to_hhmm(j.d)}]" for j in inst.jobs))
     print(f"Cota inferior LB = {lower_bound(inst, profile):.1f} min")
-    algs = ["ls", "lpt"] + (["bnb", "cpsat"] if args.referencia else [])
+    algs = _parse_algs(args.algs)
+    if args.referencia and "bnb" not in algs:
+        algs.append("bnb")
     for alg in algs:
-        sch = _solve(inst, alg, profile)
+        sch = solve(inst, alg, profile)
         m = compute_metrics(sch, profile)
         errs = validate(sch, profile)
         print(f"\n[{sch.algorithm}] atendidas = {m['asignados']}/{m['trabajos']}  "
@@ -132,10 +311,17 @@ def cmd_demo(args) -> None:
             print(f"   {bus.split('-')[-1]}: {seq}  | carga {load:.1f} min")
 
 
+def cmd_algorithms(args) -> None:
+    for a in ALGORITHMS.values():
+        lim = f"hasta {a.max_jobs} vueltas" if a.max_jobs else "sin límite de tamaño"
+        print(f"  {a.key:<6} {a.name:<7} {a.kind:<11} {lim:<22} {a.description}")
+
+
 def cmd_simulate(args) -> None:
+    from .simulation import simulate
     inst = _load_instance(args)
     profile = get_profile(args.traffic)
-    sch = _solve(inst, args.alg, profile)
+    sch = solve(inst, args.alg, profile)
     res = simulate(sch, profile, args.sigma, args.reps, args.seed)
     print(json.dumps(res, indent=2, ensure_ascii=False))
 
@@ -149,7 +335,8 @@ def cmd_profiles(args) -> None:
         print(f"   media ponderada en la jornada = {p.mean_factor():.3f}")
 
 
-def main(argv=None) -> None:
+# ---------------------------------------------------------------- parser
+def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="bus_sched", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -158,28 +345,56 @@ def main(argv=None) -> None:
     b.add_argument("--excel", default=str(DATA / "raw" / "tabla_proyecto_35_rutas.xlsx"))
     b.set_defaults(func=cmd_build)
 
-    def common(p):
+    def source(p):
         g = p.add_mutually_exclusive_group()
         g.add_argument("--route", default="DEMO", help="código de ruta (p. ej. RTI-01) o DEMO")
         g.add_argument("--instance", help="ruta a un archivo JSON de instancia")
-        p.add_argument("--alg", choices=["ls", "lpt", "bnb", "cpsat"], default="ls",
-                       help="ls | lpt (Entrega 1); bnb | cpsat: referencia para instancias pequeñas")
         p.add_argument("--traffic", default="T1", help="T0 | T1 | T2 | archivo.json")
+        p.add_argument("--time-limit", type=float, default=None,
+                       help="límite de tiempo (s) para Ramificación y Poda (por defecto 60)")
+        p.add_argument("--step", type=float, default=1.0,
+                       help="malla (min) de salidas retrasadas para bnb y fb (por defecto 1)")
 
-    r = sub.add_parser("run", help="resolver una instancia")
-    common(r)
-    r.add_argument("--out")
-    r.add_argument("--gantt", action="store_true")
+    r = sub.add_parser("run", help="resolver una instancia con un algoritmo")
+    source(r)
+    r.add_argument("--alg", choices=list(ALGORITHMS), default="ls")
+    r.add_argument("--out", help="CSV de salida (por defecto results/<ruta>_<alg>_<tráfico>.csv)")
+    r.add_argument("--gantt", action="store_true", help="guardar también el diagrama de Gantt")
     r.set_defaults(func=cmd_run)
+
+    c = sub.add_parser("compare", help="resolver la misma instancia con varios algoritmos")
+    source(c)
+    c.add_argument("--algs", default="ls,lpt,lsr,bnb", help="lista separada por comas")
+    c.add_argument("--detail", action="store_true", help="mostrar la asignación de cada algoritmo")
+    c.add_argument("--out", help="CSV de resumen (por defecto results/comparacion_<ruta>_<tráfico>.csv)")
+    c.set_defaults(func=cmd_compare)
+
+    g = sub.add_parser("generate", help="generar una instancia nueva (JSON)")
+    g.add_argument("--n", type=int, default=8, help="número de vueltas")
+    g.add_argument("--m", type=int, default=3, help="número de buses")
+    g.add_argument("--seed", type=int, default=2026)
+    g.add_argument("--base", type=float, default=120.0, help="duración base de la vuelta (min)")
+    g.add_argument("--name", help="código de la ruta generada")
+    g.add_argument("--from-route", help="tomar un fragmento de esta ruta real (p. ej. RTI-01)")
+    g.add_argument("--first", type=int, default=10, help="vueltas del fragmento")
+    g.add_argument("--start", type=int, default=1, help="número de la primera vuelta del fragmento")
+    g.add_argument("--every", type=int, default=1, help="tomar una de cada k vueltas")
+    g.add_argument("--buses", type=int, default=3, help="buses del fragmento")
+    g.add_argument("--out", required=True, help="archivo JSON de salida")
+    g.set_defaults(func=cmd_generate)
 
     d = sub.add_parser("demo", help="ejemplo manual")
     d.add_argument("--traffic", default="T2")
-    d.add_argument("--referencia", action="store_true",
-                   help="incluir B&B y CP-SAT (mecanismos de referencia, etapa posterior)")
+    d.add_argument("--algs", default="ls,lpt,lsr,bnb")
+    d.add_argument("--referencia", action="store_true", help=argparse.SUPPRESS)
     d.set_defaults(func=cmd_demo)
 
-    s = sub.add_parser("simulate", help="robustez por Monte Carlo (etapa posterior)")
-    common(s)
+    a = sub.add_parser("algorithms", help="listar los algoritmos disponibles")
+    a.set_defaults(func=cmd_algorithms)
+
+    s = sub.add_parser("simulate", help="robustez por Monte Carlo (prototipo, etapa posterior)")
+    source(s)
+    s.add_argument("--alg", choices=list(ALGORITHMS), default="ls")
     s.add_argument("--sigma", type=float, default=0.10)
     s.add_argument("--reps", type=int, default=200)
     s.add_argument("--seed", type=int, default=2026)
@@ -187,9 +402,23 @@ def main(argv=None) -> None:
 
     p = sub.add_parser("profiles", help="mostrar perfiles de tráfico")
     p.set_defaults(func=cmd_profiles)
+    return ap
 
-    args = ap.parse_args(argv)
-    args.func(args)
+
+def main(argv=None) -> None:
+    args = build_parser().parse_args(argv)
+    try:
+        args.func(args)
+    except InstanceError as exc:
+        print("ERROR: instancia inválida", file=sys.stderr)
+        for prob in exc.problems[:15]:
+            print(f"  - {prob}", file=sys.stderr)
+        if len(exc.problems) > 15:
+            print(f"  ... y {len(exc.problems) - 15} problemas más", file=sys.stderr)
+        sys.exit(2)
+    except (UserError, InstanceTooLarge, ValueError, RuntimeError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        sys.exit(2)
 
 
 if __name__ == "__main__":

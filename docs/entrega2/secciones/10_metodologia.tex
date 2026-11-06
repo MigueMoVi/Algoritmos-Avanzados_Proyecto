@@ -1,0 +1,69 @@
+\section{Metodología experimental}\label{sec:metodologia}
+
+\subsection{Preguntas de evaluación e hipótesis}
+\begin{table}[H]
+\centering\small
+\caption{Preguntas de evaluación e hipótesis.}\label{tab:hipotesis}
+\begin{tabularx}{\textwidth}{cL{5.4cm}YL{1.3cm}}
+\toprule
+\# & Pregunta & Hipótesis & Exp. \\
+\midrule
+Q1 & ¿Qué heurística de lista atiende más vueltas y obtiene menor $\Lmax$ en las rutas reales? & H1: sin tráfico LS y LPT coinciden; con tráfico LS supera a LPT. & E1 \\
+Q2 & ¿Cuánto se alejan las heurísticas del óptimo? & H2: sin tráfico casi siempre alcanzan el óptimo; con tráfico se alejan porque no retrasan salidas. & E2 \\
+Q3 & ¿Mejora LS+R a LS sin perder vueltas? & H3: LS+R reduce $\Lmax$ con las mismas vueltas, en instancias pequeñas y en rutas reales. & E2, E3 \\
+Q4 & ¿Cómo crecen el tiempo, la memoria y la operación dominante de las heurísticas? & H4: tiempo y evaluaciones de $p_j(s)$ crecen como $n^2$ con densidad fija; la memoria, linealmente; LS+R mantiene el orden de LS. & E3 \\
+Q5 & ¿Cómo crece el costo del método exacto? & H5: exponencialmente con $n$, y más rápido con más buses. & E2, E3 \\
+Q6 & ¿En qué condiciones conviene cada heurística? & H6: las vueltas no atendidas aumentan con la saturación y con la congestión; LS supera a LPT en todas las condiciones; LS+R conviene siempre que haya tráfico. & E3 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Experimentos}
+\begin{itemize}
+  \item \textbf{E1 — rutas reales} (Entrega 1): 35 rutas $\times$ \{LS, LPT\} $\times$ \{T0, T1, T2\}.
+  \item \textbf{E2 — instancias pequeñas frente al óptimo}: la instancia manual y un fragmento de cada ruta (10 vueltas repartidas en la jornada, 3 buses) $\times$ \{T0, T1, T2\} con LS, LPT y B\&B; equivalencia de B\&B con la fuerza bruta en 30 instancias diminutas $\times$ 3 escenarios. En este periodo se agregó LS+R a la comparación.
+  \item \textbf{E3 — diseño experimental definitivo}: cuatro familias (tabla~\ref{tab:diseno}) configuradas en \texttt{experiments/config\_e3.json}.
+\end{itemize}
+
+\subsection{Diseño experimental definitivo (E3)}\label{sec:diseno-exp}
+\begin{table}[H]
+\centering\small
+\caption{Familias del experimento E3.}\label{tab:diseno}
+\begin{tabularx}{\textwidth}{L{2.2cm}L{4.2cm}L{2.6cm}Y}
+\toprule
+Familia & Instancias & Repeticiones & Variables \\
+\midrule
+Escalabilidad & Aleatorias con $n \in \{50, 100, 200,$ $400, 800, 1600\}$, 4.4 vueltas por bus ($m = n/4.4$), 5 semillas por tamaño & 3 mediciones de tiempo por ejecución & Independiente: $n$. Alternativas: LS, LPT, LS+R. Tráfico: T1 \\
+Exacto & Aleatorias con $n \in \{4, 6, 8, 10, 12\}$ y $m \in \{2, 3, 4\}$, 3 semillas & 1 & Independientes: $n$, $m$. Alternativa: B\&B (límite 60\,s). Tráfico: T1 \\
+Calidad & Aleatorias con $n = 100$ y 3.0, 4.4 o 6.0 vueltas por bus, 10 semillas & 1 & Independientes: densidad y tráfico (T0, T1, T2). Alternativas: LS, LPT, LS+R \\
+Rutas reales & Las 35 rutas (4\,733 vueltas) & 1 & Tráfico (T0, T1, T2). Alternativas: LS, LPT, LS+R \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Variables controladas.} En todas las familias se fijan la jornada (06:00--22:00), la política de ventanas ($\pm15$\,min en las puntas, $\pm30$\,min en el resto), los turnos de almuerzo, la duración base media (120\,min, con $\pm30$\,\% de variación en las instancias aleatorias), las semillas y la malla de 1\,minuto. Así, cada diferencia observada se debe a la variable independiente de la familia.
+
+\textbf{Métricas.} Calidad: vueltas no atendidas, $\Lmax$, cota inferior de las vueltas atendidas, brecha frente a la cota y desbalance. Costo: tiempo (mediana, mínimo y máximo de las repeticiones), memoria pico, evaluaciones de $p_j(s)$ (operación dominante, independiente del equipo) y nodos de B\&B. Corrección: violaciones del validador. Reproducibilidad: firma del programa obtenido.
+
+\textbf{Procedimiento de medición.} Para cada instancia, algoritmo y escenario: (1) se ejecuta el algoritmo tantas veces como repeticiones y se mide cada ejecución con \texttt{time.perf\_counter}; (2) se ejecuta una vez más con \texttt{tracemalloc} activo y con un perfil de tráfico que cuenta las evaluaciones de $p_j(s)$, de modo que la medición de memoria no altera los tiempos; (3) se valida la solución y se calculan las métricas; (4) se guarda una fila en el CSV de la familia.
+
+\textbf{Formato de almacenamiento.} \texttt{results/E3/<familia>.csv} guarda una fila por instancia, algoritmo y escenario; \texttt{resumen\_<familia>.csv}, los agregados; y \texttt{metadatos.json}, la configuración completa, las semillas, la fecha, el commit del repositorio, la versión del paquete, la versión de Python, el sistema operativo y las pendientes log-log ajustadas.
+
+\subsection{Entorno}
+Los experimentos de este documento se ejecutaron en Linux con Python 3.13 (dos núcleos virtuales); los de la Entrega 1 que se reutilizan, en el equipo del grupo con Windows y Python 3.11. Los tiempos absolutos dependen del equipo; por eso las conclusiones de escalabilidad se basan en las pendientes y en el conteo de evaluaciones de $p_j(s)$, que no dependen de él. El archivo \texttt{metadatos.json} registra el entorno de cada ejecución.
+
+\subsection{Experimento piloto}\label{sec:piloto}
+Antes de los experimentos completos se ejecutó un piloto con una versión reducida de cada familia (\texttt{python experiments/run\_e3.py --piloto}). El piloto ejecuta todo \textbf{dos veces} y aplica 20 controles: que todas las soluciones sean válidas, que las dos ejecuciones produzcan exactamente los mismos resultados salvo tiempo y memoria (misma firma), que la cota no supere $\Lmax$ cuando se atienden todas las vueltas, que LS+R atienda lo mismo que LS sin aumentar $\Lmax$, que los óptimos de B\&B queden probados y que los archivos no tengan valores faltantes. Todos los controles se cumplieron; el resultado se guarda en \texttt{results/E3/piloto/verificacion.json}.
+
+\salida{piloto.txt}{Ejecución del experimento piloto.}{sal:piloto}
+
+\subsection{Procedimiento reproducible}
+\begin{lstlisting}
+python -m bus_sched build                 # instancias de las 35 rutas
+python -m pytest -q                       # batería de pruebas
+python experiments/run_experiments.py     # E1
+python experiments/run_e2.py              # E2
+python experiments/run_e3.py --piloto     # piloto: 20 controles
+python experiments/run_e3.py              # E3: cuatro familias, figuras y metadatos
+\end{lstlisting}
+Los algoritmos son deterministas y las instancias aleatorias usan semillas fijas: repetir el procedimiento produce los mismos resultados, salvo los tiempos y la memoria.

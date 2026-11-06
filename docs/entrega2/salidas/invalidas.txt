@@ -1,0 +1,23 @@
+$ python -m bus_sched run --instance mala.json --alg ls
+ERROR: instancia inválida
+  - B1: ventana de almuerzo inválida (lunch_r > lunch_d)
+  - J1: ventana inválida (r > d)
+  - J2: duración base no positiva
+  - J3: la vuelta no cabe en la jornada
+(código de salida: 2)
+$ python -m bus_sched run --instance rota.json
+ERROR: instancia inválida
+  - rota.json: JSON mal formado (línea 2, columna 1: Expecting value)
+(código de salida: 2)
+$ python -m bus_sched run --route RTU-99
+ERROR: Ruta desconocida 'RTU-99'. Rutas disponibles: DEMO, RTI-01, RTI-02, RTI-04, RTI-05, RTI-06, RTI-07, RTI-08 ...
+(código de salida: 2)
+$ python -m bus_sched run --route DEMO --traffic T5
+ERROR: Perfil de tráfico desconocido: 'T5' (use T0, T1, T2 o la ruta a un archivo JSON de perfil)
+(código de salida: 2)
+$ python -m bus_sched run --route RTI-01 --alg bnb
+ERROR: Ramificación y Poda admite hasta 14 vueltas por instancia (esta tiene 103); use --alg ls o --alg lpt para instancias grandes
+(código de salida: 2)
+$ python -m bus_sched compare --route DEMO --algs ls,greedy
+ERROR: Algoritmo(s) desconocido(s): 'greedy'. Opciones: ls, lpt, lsr, bnb, fb, cpsat
+(código de salida: 2)

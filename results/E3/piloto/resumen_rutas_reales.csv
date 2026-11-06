@@ -1,0 +1,4 @@
+trafico,algoritmo,instancias,no_atendidas,Lmax_medio_min,brecha_media_pct,tiempo_ms_mediana,tiempo_ms_max,memoria_pico_kib_mediana,evals_p_mediana,violaciones,desbalance_medio_min
+T1,LS,2,25,621.315,13.229,9.438,12.755,26.937,5358.000,0,147.369
+T1,LPT,2,42,676.919,35.973,8.187,9.903,29.688,4963.500,0,262.643
+T1,LS+R,2,25,617.204,12.294,42.419,66.453,699.340,36489.500,0,151.878

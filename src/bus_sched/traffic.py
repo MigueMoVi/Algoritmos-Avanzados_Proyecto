@@ -63,6 +63,10 @@ class TrafficProfile:
         for b in self.bands:
             if b.factor <= 0:
                 raise ValueError("El factor de congestión debe ser positivo")
+            if b.end <= b.start:
+                raise ValueError("Cada franja debe terminar después de empezar")
+        if self.outside_factor <= 0:
+            raise ValueError("El factor fuera de franjas debe ser positivo")
         self._starts = [b.start for b in self.bands]
 
     # ------------------------------------------------------------------ #
@@ -109,6 +113,31 @@ class TrafficProfile:
             for x in (b.start, b.end):
                 if r <= x <= d:
                     cands.add(x)
+        return min(self.travel_time(s, base) for s in cands)
+
+    def min_travel_time_exact(self, base: float, r: float, d: float) -> float:
+        """Mínimo exacto de p(s) para s en [r, d] (tiempo continuo).
+
+        p(s) es lineal por tramos; sus quiebres ocurren cuando la salida s o la
+        llegada s + p(s) coinciden con un borde de franja. La llegada es
+        estrictamente creciente (FIFO), así que la salida que llega justo a un
+        borde se obtiene por bisección. El mínimo está en algún quiebre o en
+        los extremos de la ventana. Se usa como cota inferior en el B&B.
+        """
+        edges = sorted({x for band in self.bands for x in (band.start, band.end)})
+        cands = {r, d}
+        cands.update(x for x in edges if r <= x <= d)
+        arr_r, arr_d = r + self.travel_time(r, base), d + self.travel_time(d, base)
+        for x in edges:
+            if arr_r < x < arr_d:
+                lo, hi = r, d
+                for _ in range(60):
+                    mid = (lo + hi) / 2
+                    if mid + self.travel_time(mid, base) < x:
+                        lo = mid
+                    else:
+                        hi = mid
+                cands.update((lo, hi))
         return min(self.travel_time(s, base) for s in cands)
 
     # ------------------------------------------------------------------ #
@@ -177,7 +206,8 @@ def _raw() -> TrafficProfile:
 
 def get_profile(name: str) -> TrafficProfile:
     """T0 = sin tráfico, T1 = perfil normalizado (media 1), T2 = pesimista."""
-    name = name.upper()
+    raw = str(name)
+    name = raw.upper()
     if name == "T0":
         return TrafficProfile(name="T0", bands=[], outside_factor=1.0,
                               description="Sin tráfico: duración constante igual al tiempo base")
@@ -187,10 +217,14 @@ def get_profile(name: str) -> TrafficProfile:
         p = _raw().normalized(name="T1")
         p.description = "Perfil normalizado: media ponderada del factor = 1 en 06:00–22:00"
         return p
-    path = Path(name)
-    if path.exists():
-        return TrafficProfile.load(path)
-    raise ValueError(f"Perfil de tráfico desconocido: {name}")
+    path = Path(raw)
+    if path.is_file():
+        try:
+            return TrafficProfile.load(path)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"Perfil de tráfico inválido en {raw}: {exc}") from None
+    raise ValueError(f"Perfil de tráfico desconocido: '{raw}' "
+                     "(use T0, T1, T2 o la ruta a un archivo JSON de perfil)")
 
 
 PROFILES = ("T0", "T1", "T2")

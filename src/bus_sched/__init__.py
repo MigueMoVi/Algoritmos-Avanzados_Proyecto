@@ -5,4 +5,4 @@ del tráfico.
 Proyecto semestral de Algoritmos Avanzados — Grupo 4 — UNSAAC 2026-II.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

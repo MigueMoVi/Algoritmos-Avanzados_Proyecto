@@ -47,6 +47,27 @@ El repositorio incluye además prototipos de:
 
 Estos mecanismos se mantienen como referencia para etapas posteriores y **no forman parte de la evaluación principal de la Entrega 1**.
 
+### Entrega 2 (segundo periodo)
+
+- **Cuatro alternativas** con una interfaz común: List Scheduling (`ls`), LPT (`lpt`),
+  **LS+R** (`lsr`: LS + reprogramación óptima de salidas por bus, nueva en esta entrega) y
+  Ramificación y Poda exacta (`bnb`), más la fuerza bruta como referencia (`fb`).
+- **334 pruebas** organizadas por categorías (`basico`, `limite`, `adverso`, `aleatorio`,
+  `referencia`, `entradas`, `integracion`, `escala`, `unitario`): `python -m pytest -m aleatorio`.
+- **Diseño experimental definitivo** (`experiments/config_e3.json`), piloto con 20 controles de
+  validez y reproducibilidad (`python experiments/run_e3.py --piloto`) y experimentos E3.
+- **Manual técnico:** [`docs/manual_tecnico.md`](docs/manual_tecnico.md).
+- **Monografía:** `docs/entrega2/` (LaTeX).
+
+### Avances 4 y 5
+
+- **Avance 4 – primer algoritmo:** List Scheduling (y LPT como variante de orden) integrado en el sistema,
+  con generación de instancias, validación de entradas, pruebas básicas/límite/adversas y validación con la
+  instancia manual y con una implementación de referencia por fuerza bruta. Informe: `docs/avance4/`.
+- **Avance 5 – segunda alternativa e integración:** Ramificación y Poda **exacta** para instancias pequeñas
+  (hasta 14 vueltas), interfaz común (`solve`, `compare`), manejo de entradas inválidas, verificación de
+  equivalencia (B&B = fuerza bruta en 90/90 casos) y experimento E2. Informe: `docs/avance5/`.
+
 ---
 
 ## Estructura del proyecto
@@ -70,11 +91,17 @@ transporte-cusco-scheduling/
 │       │   ├── greedy.py
 │       │   │   List Scheduling y LPT.
 │       │   │
+│       │   ├── __init__.py
+│       │   │   Interfaz común: registro ALGORITHMS y solve().
+│       │   │
 │       │   ├── bnb.py
-│       │   │   Ramificación y Poda (referencia, etapa posterior).
+│       │   │   Ramificación y Poda exacta (segunda alternativa, Avance 5).
+│       │   │
+│       │   ├── reference.py
+│       │   │   Fuerza bruta: implementación de referencia para verificar.
 │       │   │
 │       │   └── cpsat.py
-│       │       Modelo CP-SAT (referencia, etapa posterior).
+│       │       Modelo CP-SAT (prototipo opcional, requiere ortools).
 │       │
 │       ├── simulation.py
 │       │   Simulación de robustez por Monte Carlo (etapa posterior).
@@ -104,8 +131,14 @@ transporte-cusco-scheduling/
 │   ├── export_latex.py
 │   │   Generación de tablas y figuras para el informe.
 │   │
-│   └── fig_arquitectura.py
-│       Generación de la figura de arquitectura.
+│   ├── run_e2.py
+│   │   Experimento E2: LS y LPT frente al óptimo de B&B (Avance 5).
+│   │
+│   ├── fig_arquitectura.py
+│   │   Generación de la figura de arquitectura.
+│   │
+│   └── fig_integracion.py
+│       Figura de integración del sistema (Avance 5).
 │
 ├── data/
 │   ├── raw/
@@ -121,7 +154,7 @@ transporte-cusco-scheduling/
 │   Resultados experimentales, CSV, figuras y Excel.
 │
 ├── docs/
-│   Informe, documentación, bitácoras y contribuciones.
+│   informe/ (Entrega 1), avance4/, avance5/, bitácoras y contribuciones.
 │
 ├── pyproject.toml
 ├── requirements.txt
@@ -140,7 +173,8 @@ El proyecto modela la asignación de vueltas de buses a los buses de su propia r
 - **Almuerzo:** período de 2 horas asociado a cada bus.
 - **Objetivo lexicográfico:** primero maximizar las vueltas atendidas y después minimizar la carga máxima por bus, `L_max`.
 
-La **Entrega 1** implementa y compara **List Scheduling (LS)** y **LPT (Longest Processing Time)**. Ramificación y Poda, CP-SAT y simulación de robustez se mantienen para etapas posteriores.
+La **Entrega 1** implementa y compara **List Scheduling (LS)** y **LPT (Longest Processing Time)**. Ramificación y Poda se implementó después como segunda alternativa (Avance 5). CP-SAT y la simulación de
+robustez se mantienen como prototipos.
 
 ## 2. Requisitos
 
@@ -301,26 +335,19 @@ Los factores son supuestos experimentales del proyecto y no mediciones oficiales
 python -m bus_sched demo
 ```
 
-La DEMO permite comprobar LS y LPT sobre un caso pequeño de:
+La DEMO permite comprobar LS, LPT y B&B sobre un caso pequeño de:
 
 ```text
 3 buses
 8 vueltas
 ```
 
-**Importante:** la versión actual de `demo` no acepta `--traffic`. Por tanto, el comando correcto es:
+Por defecto usa el perfil T2. Se puede elegir el perfil y los algoritmos:
 
 ```powershell
-python -m bus_sched demo
+python -m bus_sched demo --traffic T0
+python -m bus_sched demo --traffic T2 --algs ls,lpt
 ```
-
-No utilizar:
-
-```powershell
-python -m bus_sched demo --traffic T2
-```
-
-Los perfiles T0/T1/T2 se seleccionan mediante `run`.
 
 ## 8. Ejecutar List Scheduling (LS)
 
@@ -494,19 +521,23 @@ Get-ChildItem results -Filter "*.xlsx"
 python -m pytest -q
 ```
 
-Resultado validado para la Entrega 1:
+Resultado esperado (sin el paquete opcional `ortools`):
 
 ```text
-35 passed, 1 skipped
+333 passed, 1 skipped
 ```
 
 Esto significa:
 
 ```text
-35 pruebas aprobadas
-1 prueba omitida
+333 pruebas aprobadas
+1 prueba omitida (prototipo CP-SAT, requiere ortools)
 0 pruebas fallidas
 ```
+
+Por categoría: `python -m pytest -v -m basico` (también `limite`, `adverso`, `aleatorio`,
+`referencia`, `entradas`, `integracion`, `escala`, `unitario`). Sin las pruebas de escala:
+`python -m pytest -m "not escala"`.
 
 ## 15. Generar el informe
 
@@ -534,6 +565,9 @@ Alternativamente:
 pdflatex main.tex
 pdflatex main.tex
 ```
+
+Los informes de los avances se compilan igual desde `docs\avance4\` y `docs\avance5\`. Las salidas de
+consola que incluyen están en `salidas\` y las figuras en `figuras\`.
 
 ## 16. Secuencia completa desde cero
 
@@ -690,7 +724,8 @@ Esta entrega comprende:
 - Excel de resultados;
 - pruebas automatizadas.
 
-Ramificación y Poda, CP-SAT y simulación de robustez se mantienen para etapas posteriores.
+Ramificación y Poda se implementó después como segunda alternativa (Avance 5). CP-SAT y la simulación de
+robustez se mantienen como prototipos.
 
 ## 20. Comprobación final
 
@@ -713,7 +748,7 @@ Debe verificarse que:
 35 rutas
 4733 vueltas
 210 ejecuciones experimentales
-35 passed, 1 skipped
+333 passed, 1 skipped
 ```
 
 Los archivos finales principales deben estar en:
@@ -725,4 +760,73 @@ results\Tabla_35_Rutas_Entrega1.xlsx
 ```
 
 Con estos pasos se puede instalar, ejecutar, probar y reproducir la **Entrega 1 del proyecto del Grupo 4**.
-"""
+
+## 21. Avance 4: primer algoritmo (List Scheduling)
+
+```powershell
+# cargar una ruta real y resolverla
+python -m bus_sched run --route RTI-01 --alg ls --traffic T1 --gantt
+
+# generar una instancia nueva (reproducible) y resolverla
+python -m bus_sched generate --n 6 --m 2 --seed 7 --out nueva.json
+python -m bus_sched run --instance nueva.json --alg ls --traffic T2
+
+# validar LS con la referencia por fuerza bruta (instancias de hasta 6 vueltas)
+python -m bus_sched compare --instance nueva.json --traffic T2 --algs ls,lpt,fb --step 5
+
+# pruebas del primer algoritmo
+python -m pytest -q tests/test_ls_lpt.py tests/test_traffic.py tests/test_datos.py
+```
+
+## 22. Avance 5: segunda alternativa e integración
+
+```powershell
+python -m bus_sched algorithms                                   # alternativas disponibles
+python -m bus_sched compare --route DEMO --traffic T2 --detail   # LS, LPT y B&B sobre la misma instancia
+
+# instancia adicional propuesta en la sesión
+python -m bus_sched generate --n 8 --m 3 --seed 11 --out sesion.json
+python -m bus_sched generate --from-route RTI-08 --first 10 --every 10 --buses 3 --out frag.json
+python -m bus_sched compare --instance sesion.json --traffic T1
+python -m bus_sched compare --instance nueva.json --traffic T2 --algs ls,lpt,bnb,fb --step 5
+
+# experimento E2 (unos 3-4 minutos)
+python experiments\run_e2.py
+```
+
+`compare` informa cada verificación como `OK`, `DIFERENCIA ESPERADA` o `ERROR`:
+
+- B&B y la fuerza bruta deben dar el mismo óptimo.
+- B&B nunca puede ser peor que LS ni que LPT.
+- Si B&B es mejor, se explica la diferencia: LS sale lo antes posible y no revisa decisiones; B&B explora
+  todas las asignaciones y los retrasos de salida que acortan el viaje.
+
+Las entradas inválidas (JSON mal formado, campos faltantes, horas o ventanas inválidas, rutas, perfiles o
+algoritmos desconocidos, instancias demasiado grandes para B&B) terminan con un mensaje claro y código 2.
+
+Una instancia también puede escribirse a mano:
+
+```json
+{"route": "MINI", "company": "Ejemplo", "day_start": "06:00", "day_end": "22:00",
+ "buses": [{"id": "MINI-B1", "lunch_r": "10:30", "lunch_d": "11:30", "lunch_min": 120},
+           {"id": "MINI-B2", "lunch_r": "12:00", "lunch_d": "13:00", "lunch_min": 120}],
+ "jobs":  [{"id": "J1", "base_min": 90, "r": "06:00", "d": "06:30", "nominal": "06:15"},
+           {"id": "J2", "base_min": 90, "r": "06:30", "d": "07:00", "nominal": "06:45"},
+           {"id": "J3", "base_min": 90, "r": "08:00", "d": "08:30", "nominal": "08:15"}]}
+```
+
+## 23. Entrega 2: experimentos y documentación
+
+```powershell
+python -m bus_sched compare --route DEMO --traffic T2 --detail    # LS, LPT, LS+R y B&B
+python -m bus_sched run --route RTI-01 --alg lsr --traffic T1     # LS+R en una ruta real
+python experiments\run_e2.py               # E2: alternativas frente al óptimo (~3 min)
+python experiments\run_e3.py --piloto      # piloto: 20 controles (unos segundos)
+python experiments\run_e3.py               # E3: escalabilidad, exacto, calidad, rutas (~15 min)
+python experiments\export_latex_e2.py      # tablas y figuras de la monografía
+cd docs\entrega2; latexmk -pdf main.tex     # monografía de la Entrega 2
+```
+
+Los resultados de E3 quedan en `results\E3\` (un CSV por familia, resúmenes, figuras y
+`metadatos.json` con la configuración, el commit y el entorno). El detalle de módulos, parámetros
+y formatos está en [`docs/manual_tecnico.md`](docs/manual_tecnico.md).

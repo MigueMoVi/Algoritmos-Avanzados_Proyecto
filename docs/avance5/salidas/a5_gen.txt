@@ -1,0 +1,8 @@
+$ python -m bus_sched generate --n 6 --m 2 --seed 7 --out nueva.json
+Instancia GEN-6x2-s7: 6 vueltas, 2 buses -> nueva.json
+   GEN-6x2-s7-J005: base 120.0 min, ventana 06:14–06:44
+   GEN-6x2-s7-J004: base 120.0 min, ventana 06:30–07:00
+   GEN-6x2-s7-J006: base 120.0 min, ventana 06:39–07:09
+   GEN-6x2-s7-J001: base 120.0 min, ventana 09:43–10:43
+   GEN-6x2-s7-J003: base 120.0 min, ventana 12:28–13:28
+   GEN-6x2-s7-J002: base 120.0 min, ventana 13:58–14:58

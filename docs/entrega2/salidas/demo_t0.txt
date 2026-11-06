@@ -1,0 +1,14 @@
+$ python -m bus_sched compare --route DEMO --traffic T0
+DEMO · 3 buses · 8 vueltas · tráfico T0 · LB (si se atienden todas) = 240.0 min
+  algoritmo tipo         atendidas  L_max (min)  desbal. (min)  tiempo (ms)  validación
+  LS        heurística         8/8        270.0           90.0          0.1  OK
+  LPT       heurística         8/8        270.0           90.0          0.1  OK
+  LS+R      heurística         8/8        270.0           90.0          0.3  OK
+  BnB       exacto             8/8        270.0           90.0          5.8  OK
+  Verificación de resultados:
+   [OK] LS y LPT obtienen el mismo valor
+   [OK] LS+R conserva el valor de LS (no hay retrasos que acorten el viaje)
+   [OK] LS alcanza el óptimo de BnB
+   [OK] LPT alcanza el óptimo de BnB
+   [OK] LS+R alcanza el óptimo de BnB
+  resumen -> results/comparacion_DEMO_T0.csv

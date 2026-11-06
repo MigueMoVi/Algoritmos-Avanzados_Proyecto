@@ -17,7 +17,7 @@ from __future__ import annotations
 import random
 from pathlib import Path
 
-from .model import Instance, Job, make_buses
+from .model import Instance, Job, instance_issues, make_buses
 from .timeutil import hhmm_to_min
 
 DAY_START, DAY_END = 360, 1320          # 06:00 y 22:00 en minutos
@@ -43,22 +43,8 @@ def window_policy_jobs(route: str, n: int, base_min: float) -> list[Job]:
 
 
 def check_instance(inst: Instance) -> list[str]:
-    """Validación de datos de una instancia: ventanas válidas, vueltas que
-    pueden terminar dentro de la jornada, duraciones positivas, ids únicos."""
-    issues = []
-    if len({j.id for j in inst.jobs}) != inst.n:
-        issues.append(f"{inst.route}: identificadores de vuelta repetidos")
-    for j in inst.jobs:
-        if j.base <= 0:
-            issues.append(f"{j.id}: duración base no positiva")
-        if j.r > j.d:
-            issues.append(f"{j.id}: ventana inválida (r > d)")
-        # tolerancia de 1 min: las horas se expresan en HH:MM (redondeo al minuto)
-        if j.r < inst.day_start or j.d + j.base > inst.day_end + 1.0:
-            issues.append(f"{j.id}: la vuelta no cabe en la jornada")
-    if inst.m <= 0:
-        issues.append(f"{inst.route}: flota vacía")
-    return issues
+    """Validación de datos de una instancia (ver model.instance_issues)."""
+    return instance_issues(inst)
 
 
 def from_excel(path: str | Path) -> list[Instance]:
@@ -150,3 +136,24 @@ def random_instance(n: int, m: int, seed: int = 0, base: float = 120.0,
                         round(nominal)))
     return Instance(route=route, company="Sintética", jobs=jobs,
                     buses=make_buses(route, m), meta={"seed": seed})
+
+
+def subinstance(inst: Instance, first: int, m: int, start: int = 1, every: int = 1) -> Instance:
+    """Fragmento de una ruta real para comparar con el método exacto.
+
+    Toma `first` vueltas (en orden de ventana) desde la número `start`,
+    una de cada `every` (every = 10 recorre toda la jornada con pocas
+    vueltas), y una flota de `m` buses con los turnos de almuerzo del
+    proyecto. Las vueltas conservan duración base, ventana y salida nominal.
+    """
+    if first <= 0 or m <= 0 or start <= 0 or every <= 0:
+        raise ValueError("--first, --buses, --start y --every deben ser enteros positivos")
+    ordered = sorted(inst.jobs, key=lambda j: (j.r, j.id))
+    jobs = ordered[start - 1::every][:first]
+    if not jobs:
+        raise ValueError(f"{inst.route} tiene {inst.n} vueltas; --start {start} queda fuera")
+    route = f"{inst.route}-F{len(jobs)}-m{m}" + (f"-c{every}" if every > 1 else "")
+    jobs = [Job(j.id, route, j.base, j.r, j.d, j.nominal) for j in jobs]
+    return Instance(route=route, company=inst.company, jobs=jobs, buses=make_buses(route, m),
+                    meta={"fuente": f"fragmento de {inst.route}", "vuelta_inicial": start,
+                          "cada": every, "vueltas": len(jobs), "buses": m})

@@ -1,0 +1,514 @@
+% =====================================================================
+% Avance 5 — Segunda alternativa e integración del sistema — Grupo 4
+% Algoritmos Avanzados (UNSAAC 2026-II)
+% Compilar desde esta carpeta:  latexmk -pdf main.tex
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+\newcommand{\hitocorto}{Avance 5}
+\input{preambulo}
+
+\begin{document}
+
+% ------------------------------------------------------------------ portada
+\begin{titlepage}
+\centering
+\thispagestyle{empty}
+{\Large\bfseries\color{guinda} UNIVERSIDAD NACIONAL DE SAN ANTONIO ABAD DEL CUSCO\par}
+\vspace{4pt}
+{\small FACULTAD DE INGENIERÍA ELÉCTRICA, ELECTRÓNICA, INFORMÁTICA Y MECÁNICA\par}
+\vspace{2pt}
+{\bfseries ESCUELA PROFESIONAL DE INGENIERÍA INFORMÁTICA Y DE SISTEMAS\par}
+\vspace{10pt}
+{\color{guinda}\rule{\textwidth}{1.5pt}}\\[-8pt]
+{\color{dorado}\rule{\textwidth}{0.6pt}}
+
+\vspace{1.6cm}
+{\large\bfseries\color{dorado} PROYECTO SEMESTRAL — AVANCE 5\par}
+\vspace{0.8cm}
+{\LARGE\bfseries\color{guinda} Implementación de la segunda alternativa e integración del sistema: Ramificación y Poda exacta frente a List Scheduling\par}
+\vspace{0.5cm}
+{\large\itshape Asignación de vueltas a buses de una misma ruta del transporte urbano de Cusco\par}
+
+\vspace{1.4cm}
+\begin{tabular}{>{\columncolor{doradoclaro}\bfseries}L{4.2cm}L{8.6cm}}
+\toprule
+Asignatura & Algoritmos Avanzados \\
+Docente & Héctor Eduardo Ugarte Rojas \\
+Grupo & Grupo 4 \\
+Tema asignado & Optimización de asignación de trabajos en máquinas idénticas \\
+Hito & Avance 5 – Implementación de la segunda alternativa e integración del sistema \\
+Repositorio & \href{https://github.com/MigueMoVi/Algoritmos-Avanzados_Proyecto}{\small\texttt{github.com/MigueMoVi/}\allowbreak\texttt{Algoritmos-Avanzados\_Proyecto}} \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.8cm}
+\begin{tabular}{L{8.6cm}c}
+\rowcolor{guinda}\textcolor{white}{\bfseries Integrantes} & \textcolor{white}{\bfseries Código} \\
+Aguilar Quispe, Yon & 111276 \\
+Choque Mamani, Brayan Isau & 215719 \\
+Huacani de la Cruz, Dany & 081561 \\
+Moreano Villena, Miguel Angel & 211859 \\
+\bottomrule
+\end{tabular}
+
+\vfill
+Cusco – Perú\\
+Octubre de 2026 · Semestre académico 2026-II
+\end{titlepage}
+
+\pagenumbering{arabic}
+
+% ------------------------------------------------------------------ resumen
+\section*{Resumen}
+Este avance presenta la segunda alternativa de solución del proyecto, un algoritmo exacto de \textbf{Ramificación y Poda (B\&B)}, y su integración con la primera alternativa, \textbf{List Scheduling (LS)}, en un mismo sistema. Ambas reciben la misma instancia y el mismo perfil de tráfico y devuelven un programa con el mismo formato. Ese programa pasa por el mismo validador, las mismas métricas y el mismo CSV de salida. Una interfaz común (\texttt{solve} y el comando \texttt{compare}) permite elegir y ejecutar cualquier alternativa sobre la misma instancia. Las entradas inválidas se rechazan con mensajes claros, y el comando \texttt{generate} crea en el momento cualquier instancia adicional que se proponga en la sesión.
+
+B\&B ramifica sobre la asignación de cada vuelta a un bus y resuelve las horas de salida con un frente de Pareto por bus. Así puede retrasar salidas dentro de la ventana cuando eso acorta el viaje por tráfico, algo que LS no hace. Se comprobó su equivalencia con una implementación de referencia por fuerza bruta: \textbf{90 de 90} casos con el mismo óptimo (malla de 5\,min), además de 6 casos con malla de 1\,min en las pruebas. En 36 instancias pequeñas (la instancia manual y un fragmento de cada una de las 35 rutas), LS alcanza el óptimo en 35 sin tráfico, pero en ninguna con tráfico. Con tráfico, LS queda en promedio entre 5.5\,\% y 6.4\,\% por encima del óptimo en $\Lmax$ y deja sin atender 6 (T1) y 14 (T2) vueltas que el óptimo atiende. Las diferencias se explican por propiedades esperadas de cada algoritmo, no por errores. B\&B resuelve las instancias de 10 vueltas en 2.2\,s como máximo y las de 14 vueltas en menos de 25\,s, por lo que se usa como referencia exacta para instancias pequeñas.
+
+\tableofcontents
+\clearpage
+
+% ================================================================== 1
+\section{Objetivo y alcance del avance}
+\textbf{Objetivo.} Implementar la segunda alternativa de solución prevista en el proyecto, integrarla con la primera en un sistema con interfaz común y comprobar la equivalencia o explicar las diferencias de sus resultados.
+
+\textbf{Incluye}
+\begin{itemize}
+  \item Ramificación y Poda exacta para instancias pequeñas (\texttt{algorithms/bnb.py}).
+  \item Implementación de referencia por fuerza bruta para verificarla (\texttt{algorithms/reference.py}).
+  \item Interfaz común: registro de algoritmos, función \texttt{solve} y comandos \texttt{run}, \texttt{compare}, \texttt{generate} y \texttt{algorithms}.
+  \item Manejo de entradas inválidas en instancias, perfiles de tráfico, rutas, algoritmos y parámetros.
+  \item Reutilización de lectura, validación, generación de instancias, validador, métricas, CSV y diagramas de Gantt.
+  \item Pruebas automatizadas de la segunda alternativa, de las entradas inválidas y de la integración; experimento E2 en instancias pequeñas.
+\end{itemize}
+\textbf{No incluye en esta etapa}
+\begin{itemize}
+  \item Resolver con el método exacto las rutas completas (103 a 166 vueltas): su costo crece exponencialmente y se limita a 14 vueltas.
+  \item La evaluación de robustez frente a variaciones aleatorias del tráfico.
+  \item Datos de tráfico medidos en Cusco: T0, T1 y T2 son parámetros experimentales.
+\end{itemize}
+
+% ================================================================== 2
+\section{Segunda alternativa: Ramificación y Poda}\label{sec:bnb}
+
+\subsection{Por qué un método exacto}
+LS es rápido, pero toma decisiones definitivas: cada vuelta sale lo antes posible en el bus de menor carga. Con tráfico, salir unos minutos más tarde dentro de la ventana puede acortar el viaje. En la instancia manual con T2, la vuelta J4 dura 103.8\,min si sale a las 08:00 y 96.9\,min si sale a las 08:30. Además, otra asignación puede atender vueltas que LS deja sin atender. Un método exacto da el valor óptimo de instancias pequeñas, mide cuánto se aleja LS de él y sirve de referencia para validar cualquier mejora futura.
+
+\subsection{Espacio de búsqueda}
+B\&B ramifica sobre la \textbf{asignación}: recorre las vueltas en orden de ventana $(r_j, \text{nominal}_j, \text{id}_j)$ y envía cada una a un bus de la ruta o la deja sin atender. La \textbf{hora de salida} no se ramifica. Cada bus guarda un \emph{frente de Pareto} de estados parciales
+\[
+\sigma = (\text{fin de la última vuelta},\ \text{carga acumulada},\ \text{almuerzo tomado o pendiente}),
+\]
+que resume todas las formas no dominadas de programar en ese bus las vueltas que se le asignaron. Agregar una vuelta a un bus expande su frente (Algoritmo~\ref{alg:frente}). Desde cada estado se prueba salir lo antes posible, tomar antes el almuerzo y salir después, y retrasar la salida minuto a minuto dentro de la ventana mientras eso acorte el viaje.
+
+\subsection{Reglas de dominancia y poda}
+\begin{itemize}
+  \item \textbf{Salidas dominadas.} Una salida más tardía y no más corta termina después (propiedad FIFO) y suma más carga; se descarta.
+  \item \textbf{Estados dominados.} El estado $\sigma$ domina a $\sigma'$ si termina antes o igual, tiene carga menor o igual y ya tomó el almuerzo (o $\sigma'$ tampoco lo tomó). Un almuerzo pendiente es una obligación futura, por eso un estado pendiente no domina a uno con almuerzo tomado.
+  \item \textbf{Almuerzo.} Si se toma antes de una vuelta, se ubica en su inicio factible más temprano: hacerlo más tarde solo retrasa al bus.
+  \item \textbf{Cota superior inicial:} la mejor solución entre LS y LPT. Así se reutiliza la primera alternativa.
+  \item \textbf{Cota inferior:} con $C_i$ la menor carga del frente del bus $i$ y $p^{\min}_j$ la duración mínima exacta de la vuelta $j$ dentro de su ventana,
+  \begin{equation}
+    LB = \max\Big(\max_i C_i,\ \frac{\sum_i C_i + \sum_{j \text{ pendiente}} p^{\min}_j}{m}\Big).
+  \end{equation}
+  Un nodo se poda si $(U, LB)$ no mejora lexicográficamente a la mejor solución conocida $(U^*, L^*)$.
+  \item \textbf{Simetría:} entre buses con el mismo frente y la misma ventana de almuerzo (por ejemplo, buses todavía vacíos del mismo turno) solo se prueba el primero.
+\end{itemize}
+$p^{\min}_j$ se calcula de forma exacta. $p_j(s)$ es lineal por tramos y sus quiebres ocurren cuando la salida o la llegada coinciden con un borde de franja; la llegada que coincide con un borde se obtiene por bisección (\texttt{TrafficProfile.min\_travel\_time\_exact}).
+
+\subsection{Exactitud}
+\textbf{Proposición (orden cronológico por bus).} Si para todo par de vueltas $a, b$ con $r_a \le r_b$ se cumple $r_b + p^{\min}_b > d_a$, entonces en cualquier programa factible las vueltas de un mismo bus aparecen en orden de $r_j$.
+
+\emph{Demostración.} Si $b$ fuera antes que $a$ en el mismo bus, $b$ terminaría antes de que salga $a$: $s_b + p_b(s_b) \le s_a \le d_a$. Como $s_b \ge r_b$ y $p_b(s_b) \ge p^{\min}_b$, se tendría $r_b + p^{\min}_b \le d_a$, lo que contradice la hipótesis. $\square$
+
+La condición vale porque las vueltas duran más de lo que mide una ventana. Se comprueba para cada instancia (\texttt{chronological\_order\_safe}) y se cumple en las 35 rutas del proyecto con T0, T1 y T2. Con ella, y con las reglas de dominancia anteriores, el B\&B devuelve el \textbf{óptimo lexicográfico} (máximo de vueltas atendidas y, entre ellas, mínimo $\Lmax$) en el modelo con salidas en minutos enteros más la salida más temprana exacta. Esta discretización de 1\,minuto es la misma resolución de las horas HH:MM de las instancias. Si una instancia no cumple la condición, el programa lo avisa y el resultado se informa como óptimo solo entre programas cronológicos.
+
+\subsection{Pseudocódigo}
+\begin{algorithm}[H]
+\caption{Ramificación y Poda}\label{alg:bnb}
+\begin{algorithmic}[1]
+\Function{RyP}{instancia, perfil}
+  \State ordenar las vueltas por $(r_j, \text{nominal}_j, \text{id}_j)$;\; $p^{\min}_j \gets$ duración mínima exacta
+  \State $\mathit{suf}_k \gets \sum_{j \ge k} p^{\min}_j$
+  \State $(U^*, L^*) \gets$ mejor solución entre \textsc{LS} y \textsc{LPT} \Comment{cota superior inicial}
+  \State $F_i \gets \{(\text{06:00},\ 0,\ \text{pendiente})\}$ para cada bus $i$;\; $U \gets 0$
+  \State \Call{Ramificar}{$0$}
+\EndFunction
+\Statex
+\Function{Ramificar}{$k$}
+  \State $C_i \gets \min\{\sigma.\mathit{carga} : \sigma \in F_i\}$ para cada bus $i$
+  \State $LB \gets \max\big(\max_i C_i,\ (\sum_i C_i + \mathit{suf}_k)/m\big)$
+  \If{$(U, LB) \ge (U^*, L^*)$} \Return \Comment{poda por cota} \EndIf
+  \If{$k = n$} \State $(U^*, L^*) \gets (U, \max_i C_i)$;\; guardar los frentes;\; \Return \EndIf
+  \State $\mathit{opciones} \gets \emptyset$
+  \ForAll{bus $i$, sin repetir frentes simétricos}
+    \State $F' \gets \Call{ExpandirFrente}{F_i, j_k}$
+    \If{$F' \ne \emptyset$} \State agregar $(\min \text{carga de } F',\ i,\ F')$ a $\mathit{opciones}$ \EndIf
+  \EndFor
+  \ForAll{$(\cdot, i, F')$ en $\mathit{opciones}$, de menor a mayor carga}
+    \State $F_i \gets F'$;\; \Call{Ramificar}{$k+1$};\; restaurar $F_i$
+  \EndFor
+  \If{$U + 1 \le U^*$} \Comment{rama ``no atender''}
+    \State $U \gets U + 1$;\; \Call{Ramificar}{$k+1$};\; $U \gets U - 1$
+  \EndIf
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{Expansión del frente de un bus con la vuelta $j$}\label{alg:frente}
+\begin{algorithmic}[1]
+\Function{ExpandirFrente}{$F$, $j$}
+  \State $\mathit{cand} \gets \emptyset$
+  \ForAll{estado $\sigma = (e, L, \mathit{alm}) \in F$}
+    \State $\mathit{previos} \gets \{\sigma\}$
+    \If{$\mathit{alm}$ pendiente \textbf{y} el almuerzo cabe después de $e$}
+      \State agregar $(\ell + 120,\ L,\ \text{tomado})$ a $\mathit{previos}$, con $\ell$ el inicio más temprano del almuerzo
+    \EndIf
+    \ForAll{$\pi \in \mathit{previos}$}
+      \State $s_b \gets \max(r_j, \pi.e)$; \textbf{si} $s_b > d_j$ \textbf{continuar}
+      \State $\mathit{mejor} \gets \infty$
+      \ForAll{$s \in [\,s_b\,] \cup \{\text{minutos enteros en } (s_b, d_j]\}$}
+        \State $p \gets p_j(s)$
+        \If{$p \ge \mathit{mejor}$} \textbf{continuar} \Comment{salida dominada} \EndIf
+        \If{$s + p > \text{22:00}$} \Break \EndIf
+        \State $\sigma' \gets (s + p,\ \pi.L + p,\ \pi.\mathit{alm})$
+        \If{$\sigma'$ no puede completar su almuerzo} \Break \EndIf
+        \State $\mathit{mejor} \gets p$;\; agregar $\sigma'$ a $\mathit{cand}$
+      \EndFor
+    \EndFor
+  \EndFor
+  \State \Return \Call{Pareto}{$\mathit{cand}$} \Comment{elimina estados dominados}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Correspondencia con el código}
+\begin{table}[H]
+\centering\small
+\caption{Algoritmos~\ref{alg:bnb} y~\ref{alg:frente} frente a \texttt{algorithms/bnb.py}.}\label{tab:corr}
+\begin{tabularx}{\textwidth}{L{3.3cm}YL{2.6cm}}
+\toprule
+Pseudocódigo & Código & Líneas \\
+\midrule
+\textsc{RyP}, l.~2--3 & \texttt{jobs = sorted(...)}; \texttt{pmin = [profile.min\_travel\_time\_exact(...)]}; \texttt{suffix} & 225, 239--242 \\
+\textsc{RyP}, l.~4 & \texttt{incumbent = min((list\_scheduling(...), lpt(...)), key=schedule\_value)} & 245 \\
+\textsc{RyP}, l.~5 & \texttt{fronts = [BusFront(inst, i, [State(inst.day\_start, 0.0, None, None)])]} & 251 \\
+\textsc{Ramificar}, cota & \texttt{mins = [f.min\_load() ...]}; \texttt{lb = max(...)}; poda \texttt{if (nu, lb) >= ...} & 262--267 \\
+\textsc{Ramificar}, hoja & \texttt{if k == len(jobs): best\_val = (nu, max(mins))} & 268--272 \\
+\textsc{Ramificar}, buses & \texttt{for i, fr in enumerate(fronts)}; simetría \texttt{if sig in seen}; \texttt{nf = fr.add(...)} & 274--281 \\
+\textsc{Ramificar}, ramas & \texttt{options.sort(...)}; \texttt{for \_, i, nf in options: ... rec(k + 1)} & 282--287 \\
+\textsc{Ramificar}, no atender & \texttt{if nu + 1 <= best\_val[0]:} & 288--291 \\
+\textsc{ExpandirFrente} & \texttt{BusFront.add}: estados, almuerzo previo, salidas, dominancia, \texttt{break} por jornada y almuerzo & 153--185 \\
+\textsc{Pareto} & \texttt{\_pareto(states)} & 195--214 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Estructuras de datos}
+\begin{table}[H]
+\centering\small
+\caption{Estructuras de datos de la segunda alternativa.}\label{tab:estructuras}
+\begin{tabularx}{\textwidth}{L{2.6cm}YL{4.4cm}}
+\toprule
+Estructura & Implementación & Operaciones y costo \\
+\midrule
+\texttt{State} & \texttt{dataclass} inmutable: fin, carga, inicio del almuerzo (o pendiente) y camino & Creación $O(1)$; el camino es una lista enlazada persistente que comparte prefijos \\
+\texttt{BusFront} & Lista de estados no dominados de un bus & Expansión $O(|F| \cdot w)$ con $w \le 61$ salidas por ventana; filtro de Pareto $O(c \log c)$ con $c$ candidatos \\
+Caché de $p_j(s)$ & Diccionario por vuelta & Cada $p_j(s)$ se calcula una sola vez \\
+Frentes de la rama & Lista de $m$ frentes; se reemplaza uno al bajar y se restaura al volver & Retroceso $O(1)$ sin copiar estructuras \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+En el peor caso el árbol tiene $(m + 1)^n$ hojas, por eso el método se limita a 14 vueltas y tiene un límite de tiempo (60\,s por defecto). Si se alcanza el límite, devuelve la mejor solución encontrada, que nunca es peor que LS, e indica que el óptimo no está probado.
+
+\subsection{Implementación de referencia por fuerza bruta}\label{sec:fb}
+\texttt{algorithms/reference.py} recorre el mismo modelo de otra manera. Usa la línea de tiempo \texttt{BusTimeline} de LS, enumera para cada vuelta todos los buses con todas las salidas factibles de la malla y la opción de no atenderla, y no aplica cotas, dominancia ni simetría. Como comparte con B\&B solo la definición del problema, coincidir con ella es una prueba independiente de que las reglas de poda y dominancia no pierden soluciones. Su costo limita la comparación a 6 vueltas (con malla de 5\,min a partir de 5 vueltas).
+
+% ================================================================== 3
+\section{Integración del sistema}\label{sec:integracion}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_integracion.png}
+\caption{Integración: entradas, interfaz común, alternativas de solución y módulos reutilizados.}\label{fig:integracion}
+\end{figure}
+
+\subsection{Interfaz común para seleccionar y ejecutar algoritmos}
+Todas las alternativas tienen la misma firma, \texttt{función(instancia, perfil) -> Schedule}, y se registran en \texttt{ALGORITHMS} con su nombre, tipo y tamaño máximo. La función \texttt{solve(instancia, alg, perfil)} es el único punto de entrada que usan la línea de comandos, los experimentos y las pruebas.
+
+\salida{a5_algs.txt}{Algoritmos disponibles en la interfaz común.}{sal:algs}
+
+\begin{table}[H]
+\centering\small
+\caption{Comandos del sistema.}\label{tab:comandos}
+\begin{tabularx}{\textwidth}{L{6.0cm}Y}
+\toprule
+Comando & Función \\
+\midrule
+\texttt{build} & Genera las 35 instancias JSON y los perfiles desde el Excel. \\
+\texttt{generate --n --m --seed} & Instancia nueva reproducible con la política de ventanas del proyecto. \\
+\texttt{generate --from-route --first --every --buses} & Fragmento de una ruta real (vueltas repartidas en la jornada). \\
+\texttt{run --alg ls|lpt|bnb|fb} & Resuelve una instancia con un algoritmo: métricas, validación, CSV y Gantt. \\
+\texttt{compare --algs ls,lpt,bnb[,fb]} & Resuelve la misma instancia con varios algoritmos, compara y verifica. \\
+\texttt{demo}, \texttt{profiles}, \texttt{algorithms} & Ejemplo manual, perfiles de tráfico y lista de algoritmos. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Reutilización de módulos}
+\begin{table}[H]
+\centering\small
+\caption{Módulos que comparten las dos alternativas.}\label{tab:reuso}
+\begin{tabularx}{\textwidth}{L{3.4cm}YL{3.8cm}}
+\toprule
+Función & Uso común & Módulo \\
+\midrule
+Lectura & JSON de instancias y perfiles; Excel del proyecto & \texttt{model.py}, \texttt{builder.py} \\
+Validación de entradas & Las mismas reglas para Excel, JSON y generador & \texttt{instance\_issues} \\
+Generación de instancias & Aleatorias reproducibles y fragmentos de rutas & \texttt{builder.py} \\
+Tiempo de viaje & $p_j(s)$ y su mínimo exacto & \texttt{traffic.py} \\
+Línea de tiempo & LS y la referencia por fuerza bruta & \texttt{BusTimeline} \\
+Cota superior & B\&B arranca con la mejor de LS y LPT & \texttt{greedy.py} \\
+Verificación & Siete restricciones, independiente del algoritmo & \texttt{validator.py} \\
+Medición & $\Lmax$, cota inferior, desbalance, tiempo & \texttt{metrics.py} \\
+Presentación & CSV de asignaciones y diagrama de Gantt & \texttt{Schedule.to\_rows}, \texttt{viz.py} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Manejo de entradas inválidas}
+Antes de resolver, toda entrada se valida. Los errores se informan con un mensaje claro, sin trazas internas de Python, y el programa termina con código de salida 2. Si una instancia tiene varios problemas, se listan todos.
+
+\begin{table}[H]
+\centering\small
+\caption{Entradas inválidas consideradas.}\label{tab:invalidas}
+\begin{tabularx}{\textwidth}{L{5.0cm}Y}
+\toprule
+Entrada & Respuesta \\
+\midrule
+Archivo inexistente, JSON mal formado o no UTF-8 & Se indica el archivo y, si aplica, la línea y la columna \\
+Campos faltantes o vacíos (\texttt{route}, \texttt{buses}, \texttt{jobs}, \texttt{id}, \texttt{base\_min}, \texttt{r}, \texttt{d}, \ldots) & Se indica el campo y la vuelta o bus \\
+Horas mal escritas o fuera de rango (\texttt{8h}, \texttt{25:00}, \texttt{07:75}) & Formato esperado HH:MM \\
+Números no válidos o no positivos en \texttt{base\_min} & Se rechaza la vuelta \\
+Ventana invertida ($r_j > d_j$) o vuelta que no cabe en la jornada & Se rechaza la vuelta \\
+Flota vacía, identificadores repetidos, almuerzo inválido & Se rechaza la instancia \\
+Ruta, perfil de tráfico o algoritmo desconocidos & Se listan las opciones válidas \\
+Instancia demasiado grande para B\&B o la fuerza bruta & Se indica el límite y se sugiere LS o un fragmento \\
+Parámetros no positivos (\texttt{--n}, \texttt{--m}, \texttt{--step}) & Se indica el parámetro \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\salida{a5_invalid.txt}{Respuesta del sistema ante entradas inválidas.}{sal:invalid}
+
+% ================================================================== 4
+\section{Demostración}\label{sec:demo}
+Las salidas siguientes son la ejecución real de los comandos desde la raíz del repositorio. Los tiempos de ejecución dependen del equipo.
+
+\subsection{Instancia pequeña con ambas alternativas}
+La instancia manual (3 buses, 8 vueltas de 90\,min) se resuelve con LS, LPT y B\&B con el perfil T2.
+\salida{a5_demo.txt}{Instancia manual con las dos alternativas (tráfico T2).}{sal:demo}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_gantt_manual_LS_T2.png}\\[2pt]
+\includegraphics[width=\textwidth]{figuras/fig_gantt_manual_BnB_T2.png}
+\caption{Instancia manual con T2: programa de LS (arriba, $\Lmax = 329.0$\,min) y óptimo de B\&B (abajo, $\Lmax = 311.6$\,min). Fondo dorado: franjas de congestión; rayado: almuerzo.}\label{fig:gantt}
+\end{figure}
+
+B\&B reduce $\Lmax$ en 17.4\,min (5.3\,\%) frente a LS por dos cambios. Retrasa J3 a las 07:30 y J4 a las 08:30, el final de sus ventanas, para pasar menos tiempo en la punta de la mañana (J4 baja de 103.8 a 96.9\,min). Además reparte las vueltas de la tarde, J7 y J8, entre buses distintos de los que eligió LS. Sin tráfico, las tres alternativas obtienen el mismo valor:
+\salida{a5_t0.txt}{Instancia manual sin tráfico (T0): LS y LPT alcanzan el óptimo.}{sal:t0}
+
+\subsection{Instancia adicional propuesta durante la sesión}
+Una instancia nueva puede llegar al sistema de tres formas, y todas pasan por la misma validación:
+\begin{enumerate}
+  \item \textbf{Generada con parámetros}: \texttt{generate --n <vueltas> --m <buses> --seed <semilla> --out nueva.json}.
+  \item \textbf{Fragmento de una ruta real}: \texttt{generate --from-route RTI-08 --first 10 --every 10 --buses 3 --out frag.json}.
+  \item \textbf{Escrita a mano} en el formato JSON del repositorio (ruta, buses con ventana de almuerzo y vueltas con duración base y ventana).
+\end{enumerate}
+Después se compara con \texttt{compare --instance <archivo> --traffic <T0|T1|T2>}. Las salidas siguientes muestran una instancia generada de 6 vueltas, comparada también con la referencia por fuerza bruta, y un fragmento de la ruta RTI-08.
+
+\salida{a5_gen.txt}{Generación de una instancia adicional.}{sal:gen}
+\salida{a5_eq.txt}{Las dos alternativas y la referencia sobre la instancia adicional (malla de 5\,min).}{sal:eq}
+\salida{a5_frag.txt}{Fragmento de la ruta RTI-08: 10 vueltas repartidas en el día y 3 buses.}{sal:frag}
+\salida{a5_frag_cmp.txt}{Comparación sobre el fragmento de RTI-08 (tráfico T1).}{sal:fragcmp}
+
+% ================================================================== 5
+\section{Equivalencia y diferencias de los resultados}\label{sec:equivalencia}
+\texttt{compare} verifica automáticamente las relaciones de la tabla~\ref{tab:relaciones}. Cada verificación se informa como \texttt{OK}, \texttt{DIFERENCIA ESPERADA} o \texttt{ERROR}, y un \texttt{ERROR} hace que el comando termine con código 1.
+
+\begin{table}[H]
+\centering\small
+\caption{Relaciones entre los resultados de las alternativas.}\label{tab:relaciones}
+\begin{tabularx}{\textwidth}{L{3.4cm}L{3.0cm}YL{2.6cm}}
+\toprule
+Pareja & Relación & Explicación & Clasificación \\
+\midrule
+B\&B y fuerza bruta & Deben ser iguales & Resuelven el mismo modelo de forma exacta; una diferencia indicaría que una poda o dominancia pierde soluciones & Propiedad esperada (90/90 casos) \\
+B\&B frente a LS y LPT & B\&B nunca es peor & El método exacto parte de la mejor heurística como cota y solo acepta mejoras & Propiedad esperada \\
+B\&B mejor que LS & Diferencia esperada & LS sale lo antes posible y no revisa decisiones; B\&B explora todas las asignaciones y los retrasos que acortan el viaje & Propiedad de los algoritmos \\
+B\&B atiende más vueltas & Diferencia esperada & El objetivo es lexicográfico: B\&B puede aceptar un $\Lmax$ mayor si atiende más vueltas & Propiedad del objetivo \\
+LS y LPT sin tráfico & Iguales si las duraciones son iguales & Todas las vueltas duran lo mismo y LPT desempata por $r_j$, que es el orden de LS & Propiedad esperada \\
+LS y LPT con tráfico & Pueden diferir & Ordenan con criterios distintos & Decisión de diseño \\
+Soluciones distintas con igual valor & Se aceptan & Puede haber varios óptimos (por ejemplo, la fuerza bruta y B\&B empatan en $\Lmax$ con distinto desbalance) & Decisión de implementación \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+En ninguna de las comparaciones realizadas se encontró un \texttt{ERROR}. Las diferencias observadas se explican por las propiedades de la tabla~\ref{tab:relaciones}.
+
+% ================================================================== 6
+\section{Pruebas automatizadas}\label{sec:pruebas}
+La suite tiene 141 pruebas. Además de las 46 del primer algoritmo, incluye las de este avance:
+
+{\small
+\begin{longtable}{L{2.3cm}L{6.6cm}L{5.7cm}}
+\caption{Pruebas de la segunda alternativa y de la integración.}\label{tab:pruebas}\\
+\toprule
+Tipo & Caso & Resultado esperado \\
+\midrule
+\endfirsthead
+\toprule
+Tipo & Caso & Resultado esperado \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Básico & Instancia manual con B\&B en T0, T1 y T2 & Válida, completa y con óptimo probado \\
+Básico & Valores óptimos del ejemplo manual & 270.000, 274.281 y 311.590\,min \\
+Básico & Retrasos de salida en T2 & J4 sale a las 08:30 y J3 a las 07:30 \\
+Básico & Misma interfaz y mismo formato de salida & Mismas columnas del CSV para LS, LPT y B\&B \\
+Límite & Un bus y una vuelta; instancia sin vueltas; ventana de ancho cero que termina a las 22:00 & Soluciones válidas \\
+Límite & Instancia de 20 vueltas & Se rechaza con el límite de 14 \\
+Límite & Límite de tiempo agotado & Solución válida, no peor que LS, marcada como no probada \\
+Adverso & Peor caso clásico de LPT $\{3,3,2,2,2\}$\,h & B\&B obtiene 6\,h y avisa que el orden cronológico no está garantizado \\
+Adverso & Fragmento de RTI-01 sin tráfico & LS atiende 11 de 12; B\&B atiende las 12 \\
+Adverso & Más vueltas simultáneas que buses; almuerzo fijo que bloquea & Vueltas no atendidas y solución válida \\
+Equivalencia & B\&B frente a fuerza bruta: 7 instancias $\times$ 3 tráficos (malla 5\,min) y 3 instancias $\times$ 2 tráficos (malla 1\,min) & Mismo óptimo en los 27 casos \\
+Equivalencia & B\&B frente a LS y LPT: 4 instancias $\times$ 3 tráficos & B\&B nunca es peor \\
+Equivalencia & Ejemplo manual sin tráfico & LS, LPT y B\&B coinciden \\
+Estructuras & Salidas candidatas, cota exacta y condición de orden cronológico & Subconjunto correcto, cota válida, condición detectada \\
+Entradas inválidas & 22 casos: campos faltantes o vacíos, horas, números, ventanas, jornada, ids repetidos, flota vacía, almuerzo, tipos, archivo, JSON, perfiles & \texttt{InstanceError} o \texttt{ValueError} con mensaje \\
+Integración & 13 casos de la línea de comandos: \texttt{run}, \texttt{compare}, \texttt{generate} y 8 entradas inválidas & Salidas esperadas y código 2 en errores \\
+\end{longtable}}
+
+\salida{a5_pytest.txt}{Ejecución de toda la suite de pruebas (sin el paquete opcional \texttt{ortools}).}{sal:pytest}
+La prueba omitida corresponde al prototipo opcional CP-SAT, que solo se ejecuta si está instalado \texttt{ortools}. No forma parte de las alternativas evaluadas.
+
+% ================================================================== 7
+\section{Resultados en instancias pequeñas (experimento E2)}\label{sec:e2}
+El experimento se reproduce con el script \texttt{experiments/run\_e2.py}, que escribe en \texttt{results/} los archivos \texttt{E2\_*.csv} y las figuras \texttt{fig\_E2\_*.png}.
+\begin{itemize}
+  \item \textbf{E2a.} 36 instancias $\times$ 3 tráficos con LS, LPT y B\&B: la instancia manual y un fragmento de cada una de las 35 rutas, con 10 vueltas repartidas en la jornada (una de cada $\lfloor n/10 \rfloor$) y 3 buses.
+  \item \textbf{E2b.} Equivalencia entre B\&B y la fuerza bruta en 30 instancias diminutas (3 a 5 vueltas, 1 a 3 buses) $\times$ 3 tráficos, ambos con malla de 5\,min.
+  \item \textbf{E2c.} Tiempo de B\&B según el tamaño: 6 a 14 vueltas, 4 buses, tráfico T1, 5 semillas por tamaño.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\caption{E2a: heurísticas frente al óptimo de B\&B en 36 instancias pequeñas por escenario. La brecha se promedia sobre las instancias en que la heurística atiende tantas vueltas como el óptimo.}\label{tab:e2}
+\begin{tabular}{llrrrrr}
+\toprule
+Tráfico & Algoritmo & \makecell{Alcanza el\\óptimo} & \makecell{Vueltas no\\atendidas} & \makecell{Instancias con\\vueltas perdidas} & \makecell{Brecha media\\de $\Lmax$} & \makecell{Brecha\\máxima} \\
+\midrule
+T0 & LS  & 35/36 & 1 & 1 & 0.0\,\% & 0.0\,\% \\
+T0 & LPT & 35/36 & 1 & 1 & 0.0\,\% & 0.0\,\% \\
+T0 & B\&B & 36/36 & 0 & -- & -- & -- \\
+\midrule
+T1 & LS  & 0/36 & 6 & 6 & 6.4\,\% & 12.1\,\% \\
+T1 & LPT & 0/36 & 16 & 9 & 9.1\,\% & 15.3\,\% \\
+T1 & B\&B & 36/36 & 0 & -- & -- & -- \\
+\midrule
+T2 & LS  & 0/36 & 14 & 14 & 5.5\,\% & 10.8\,\% \\
+T2 & LPT & 0/36 & 29 & 18 & 9.8\,\% & 15.1\,\% \\
+T2 & B\&B & 36/36 & 0 & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_E2_optimalidad.png}
+\caption{E2a: instancias en que la heurística alcanza el óptimo y brecha media de $\Lmax$ frente al óptimo.}\label{fig:e2}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Sin tráfico, LS es casi siempre óptima.} Alcanza el óptimo en 35 de 36 instancias; la excepción es el fragmento de RTI-02, donde deja una vuelta sin atender.
+  \item \textbf{Con tráfico, LS nunca alcanza el óptimo}, porque el óptimo retrasa salidas dentro de la ventana. Su brecha media es 6.4\,\% (T1) y 5.5\,\% (T2), con un máximo de 12.1\,\%. Además deja sin atender 6 vueltas en T1 y 14 en T2 que el óptimo atiende: en todas las instancias de E2, B\&B atiende todas las vueltas.
+  \item \textbf{LS es mejor que LPT} en las instancias pequeñas, como en las rutas completas del experimento E1: menos vueltas perdidas y menor brecha.
+  \item \textbf{Equivalencia (E2b):} B\&B y la fuerza bruta obtienen el mismo óptimo en los \textbf{90 de 90} casos, sin violaciones. Con 5 vueltas, la fuerza bruta evalúa hasta 2.4 millones de soluciones completas y tarda hasta 12.3\,s, mientras que B\&B tarda menos de 10\,ms.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\caption{E2c: tiempo de B\&B según el tamaño (4 buses, tráfico T1, 5 instancias por tamaño).}\label{tab:e2c}
+\begin{tabular}{rrrrr}
+\toprule
+Vueltas & Mediana (s) & Máximo (s) & Nodos (máx.) & Óptimo probado \\
+\midrule
+6  & 0.05 & 0.13  & 194     & 5/5 \\
+8  & 0.07 & 0.40  & 1\,142   & 5/5 \\
+10 & 0.59 & 1.19  & 2\,820   & 5/5 \\
+12 & 2.29 & 5.16  & 18\,396  & 5/5 \\
+14 & 5.99 & 23.48 & 109\,987 & 5/5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{figuras/fig_E2_tiempos_bnb.png}
+\caption{E2c: tiempo de Ramificación y Poda según el número de vueltas (escala logarítmica).}\label{fig:e2c}
+\end{figure}
+
+El tiempo crece de forma aproximadamente exponencial con el número de vueltas, como se espera de un método exacto. Hasta 10 vueltas responde en pocos segundos (1.2\,s como máximo en E2c y 2.2\,s en los fragmentos de E2a), lo que permite usarlo en vivo para validar instancias propuestas en la sesión. LS, en cambio, resuelve cualquier ruta completa en milisegundos.
+
+% ================================================================== 8
+\section{Funcionalidades pendientes, errores conocidos y dificultades}\label{sec:pendientes}
+
+\subsection{Funcionalidades pendientes}
+\begin{itemize}
+  \item Una mejora de LS que aproveche lo aprendido con B\&B: por ejemplo, una búsqueda local que pruebe retrasar salidas o intercambiar vueltas entre buses, evaluada contra el óptimo en las instancias de E2.
+  \item La evaluación de robustez frente a variaciones aleatorias del tiempo de viaje (prototipo en \texttt{simulation.py}, no evaluado).
+  \item El modelo CP-SAT (\texttt{cpsat.py}) se mantiene como prototipo opcional; requiere el paquete \texttt{ortools} y no forma parte de las alternativas evaluadas.
+\end{itemize}
+
+\subsection{Errores conocidos y limitaciones}
+\begin{itemize}
+  \item \textbf{Tamaño.} B\&B está limitado a 14 vueltas y a 60\,s por defecto; no resuelve rutas completas. Si se agota el tiempo, entrega la mejor solución encontrada sin garantía de optimalidad, y así lo informa.
+  \item \textbf{Discretización.} Las salidas retrasadas se evalúan en minutos enteros. El óptimo es exacto para esa resolución, que coincide con la de las horas HH:MM de las instancias.
+  \item \textbf{Orden cronológico.} La exactitud supone que las vueltas de un bus siguen el orden de sus ventanas. La condición se verifica y se cumple en las 35 rutas; en instancias artificiales con vueltas más cortas que sus ventanas (como el peor caso clásico de LPT) el programa avisa y el resultado es óptimo solo entre programas cronológicos.
+  \item \textbf{Fuerza bruta.} Es lenta a propósito: con 5 o 6 vueltas requiere la malla de 5\,min (\texttt{--step 5}) para responder en segundos.
+\end{itemize}
+
+\subsection{Dificultades encontradas}
+\begin{itemize}
+  \item \textbf{Retrasos de salida.} La primera versión de B\&B ramificaba también sobre cada minuto de retraso: era exacta, pero tardaba unos 8\,s en la instancia manual de 8 vueltas. Separar la asignación (ramificada) de la hora de salida (frente de Pareto por bus) redujo ese tiempo a unos 0.05\,s con el mismo óptimo.
+  \item \textbf{Almuerzo en el frente.} Para que la dominancia entre estados fuera correcta hubo que distinguir el almuerzo tomado del pendiente: un estado que todavía debe almorzar no puede dominar a uno que ya almorzó, aunque termine antes y tenga menos carga.
+  \item \textbf{Cota inferior válida.} La duración mínima evaluada en una malla de minutos puede quedar por encima del mínimo real, y una cota así podría podar soluciones; por eso se calcula el mínimo exacto de $p_j(s)$ a partir de los quiebres de la función.
+  \item \textbf{Instancias informativas.} Diez vueltas consecutivas de una ruta caen todas en la misma mañana y cada bus solo puede hacer una; se agregó la opción \texttt{--every} para tomar vueltas repartidas en la jornada.
+\end{itemize}
+
+% ================================================================== 9
+\section{Conclusiones}
+\begin{enumerate}
+  \item La segunda alternativa, Ramificación y Poda, está implementada e integrada: usa las mismas entradas, el mismo formato de salida, el mismo validador y las mismas métricas que List Scheduling, y se elige con la misma interfaz.
+  \item El sistema rechaza entradas inválidas con mensajes claros y permite resolver en el momento una instancia generada, un fragmento de ruta o un JSON escrito a mano.
+  \item B\&B coincide con la implementación de referencia por fuerza bruta en los 90 casos comparados y nunca es peor que LS ni que LPT.
+  \item Sin tráfico, LS alcanza el óptimo en 35 de 36 instancias pequeñas. Con tráfico no lo alcanza en ninguna: queda entre 5.5\,\% y 6.4\,\% por encima en promedio y pierde algunas vueltas. Esto confirma que su principal limitación es no retrasar salidas.
+  \item B\&B es práctico hasta unas 10 a 14 vueltas. Para rutas completas, LS sigue siendo la alternativa de trabajo, y B\&B es la referencia exacta para medir su calidad.
+\end{enumerate}
+
+% ------------------------------------------------------------------ referencias
+\section*{Referencias}
+\begin{itemize}[leftmargin=*,label={}]
+\setlength{\itemindent}{-1em}
+\item Brucker, P. (2007). \emph{Scheduling algorithms} (5.ª ed.). Springer.
+\item Graham, R. L. (1969). Bounds on multiprocessing timing anomalies. \emph{SIAM Journal on Applied Mathematics, 17}(2), 416--429.
+\item Ichoua, S., Gendreau, M. y Potvin, J.-Y. (2003). Vehicle dispatching with time-dependent travel times. \emph{European Journal of Operational Research, 144}(2), 379--396.
+\item Land, A. H. y Doig, A. G. (1960). An automatic method of solving discrete programming problems. \emph{Econometrica, 28}(3), 497--520.
+\item Pinedo, M. L. (2016). \emph{Scheduling: Theory, algorithms, and systems} (5.ª ed.). Springer.
+\end{itemize}
+
+\end{document}

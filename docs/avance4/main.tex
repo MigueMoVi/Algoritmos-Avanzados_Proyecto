@@ -1,0 +1,449 @@
+% =====================================================================
+% Avance 4 — Implementación del primer algoritmo — Grupo 4
+% Algoritmos Avanzados (UNSAAC 2026-II)
+% Compilar desde esta carpeta:  latexmk -pdf main.tex
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+\newcommand{\hitocorto}{Avance 4}
+\input{preambulo}
+
+\begin{document}
+
+% ------------------------------------------------------------------ portada
+\begin{titlepage}
+\centering
+\thispagestyle{empty}
+{\Large\bfseries\color{guinda} UNIVERSIDAD NACIONAL DE SAN ANTONIO ABAD DEL CUSCO\par}
+\vspace{4pt}
+{\small FACULTAD DE INGENIERÍA ELÉCTRICA, ELECTRÓNICA, INFORMÁTICA Y MECÁNICA\par}
+\vspace{2pt}
+{\bfseries ESCUELA PROFESIONAL DE INGENIERÍA INFORMÁTICA Y DE SISTEMAS\par}
+\vspace{10pt}
+{\color{guinda}\rule{\textwidth}{1.5pt}}\\[-8pt]
+{\color{dorado}\rule{\textwidth}{0.6pt}}
+
+\vspace{1.6cm}
+{\large\bfseries\color{dorado} PROYECTO SEMESTRAL — AVANCE 4\par}
+\vspace{0.8cm}
+{\LARGE\bfseries\color{guinda} Implementación del primer algoritmo: List Scheduling con ventanas de inicio, almuerzo y tráfico dependiente de la hora\par}
+\vspace{0.5cm}
+{\large\itshape Asignación de vueltas a buses de una misma ruta del transporte urbano de Cusco\par}
+
+\vspace{1.4cm}
+\begin{tabular}{>{\columncolor{doradoclaro}\bfseries}L{4.2cm}L{8.6cm}}
+\toprule
+Asignatura & Algoritmos Avanzados \\
+Docente & Héctor Eduardo Ugarte Rojas \\
+Grupo & Grupo 4 \\
+Tema asignado & Optimización de asignación de trabajos en máquinas idénticas \\
+Hito & Avance 4 – Implementación del primer algoritmo o estructura principal \\
+Repositorio & \href{https://github.com/MigueMoVi/Algoritmos-Avanzados_Proyecto}{\small\texttt{github.com/MigueMoVi/}\allowbreak\texttt{Algoritmos-Avanzados\_Proyecto}} \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.8cm}
+\begin{tabular}{L{8.6cm}c}
+\rowcolor{guinda}\textcolor{white}{\bfseries Integrantes} & \textcolor{white}{\bfseries Código} \\
+Aguilar Quispe, Yon & 111276 \\
+Choque Mamani, Brayan Isau & 215719 \\
+Huacani de la Cruz, Dany & 081561 \\
+Moreano Villena, Miguel Angel & 211859 \\
+\bottomrule
+\end{tabular}
+
+\vfill
+Cusco – Perú\\
+Octubre de 2026 · Semestre académico 2026-II
+\end{titlepage}
+
+\pagenumbering{arabic}
+
+% ------------------------------------------------------------------ resumen
+\section*{Resumen}
+Este avance presenta la implementación funcional del primer algoritmo del proyecto, \textbf{List Scheduling (LS)}, integrado en la arquitectura y el repositorio del grupo. LPT se implementa como variante del mismo esquema, porque solo cambia el orden de la lista. El problema asigna cada vuelta de una ruta a un bus de su flota (máquinas idénticas). Cada vuelta tiene una ventana de inicio, el tiempo de viaje depende de la hora de salida por el tráfico y cada bus debe tomar un almuerzo de 2\,h. El objetivo es lexicográfico: primero atender el máximo de vueltas y después minimizar la carga máxima por bus $\Lmax$.
+
+La demostración carga una ruta real (RTI-01, 103 vueltas, 35 buses) o genera una instancia nueva, ejecuta LS, valida la solución con un verificador independiente y escribe un CSV con la asignación. Se documentan las decisiones de implementación, las estructuras de datos, la correspondencia línea por línea entre el pseudocódigo y el código y las modificaciones respecto del diseño de la Entrega 1. Las 46 pruebas automatizadas del algoritmo y de sus módulos (casos básicos, límite y adversos) pasan.
+
+Los resultados se validaron de dos maneras. Primero, con la instancia del ejemplo manual, cuyo resultado ($\Lmax = 329.0$\,min con tráfico T2) coincide con el cálculo a mano. Segundo, con una implementación de referencia por fuerza bruta que enumera todas las soluciones de instancias diminutas: en los 12 casos probados, LS nunca obtiene un valor mejor que el óptimo, como corresponde a una heurística. Al final se listan las funcionalidades pendientes, los errores conocidos y las dificultades encontradas.
+
+\tableofcontents
+\clearpage
+
+% ================================================================== 1
+\section{Objetivo y alcance del avance}
+\textbf{Objetivo.} Implementar, integrar y verificar el primer algoritmo del proyecto, List Scheduling adaptado a ventanas, almuerzo y tráfico, de modo que el sistema permita cargar o generar una instancia, ejecutar el algoritmo y obtener una salida verificable.
+
+\textbf{Incluye}
+\begin{itemize}
+  \item List Scheduling (y LPT como variante de orden) en \texttt{algorithms/greedy.py}.
+  \item Estructura principal \texttt{BusTimeline}: línea de tiempo por bus con huecos, almuerzo flexible e invariante de factibilidad.
+  \item Carga de instancias (35 rutas en JSON) y generación de instancias nuevas (\texttt{generate}).
+  \item Validador independiente, métricas, CSV de asignaciones y diagrama de Gantt.
+  \item Pruebas automatizadas básicas, límite y adversas; validación con instancia manual y con una implementación de referencia por fuerza bruta.
+\end{itemize}
+\textbf{No incluye en esta etapa}
+\begin{itemize}
+  \item La segunda alternativa de solución (Ramificación y Poda), que corresponde al Avance 5.
+  \item La evaluación de robustez frente a variaciones aleatorias del tráfico.
+  \item Datos de tráfico medidos en Cusco: los perfiles T0, T1 y T2 son parámetros experimentales.
+\end{itemize}
+
+% ================================================================== 2
+\section{Algoritmo implementado}\label{sec:algoritmo}
+
+\subsection{Problema que resuelve}
+Para cada ruta, las máquinas son los $m$ buses (idénticos) y los trabajos son las $n$ vueltas completas (origen $\to$ destino $\to$ origen). Cada vuelta $j$ tiene una duración base $\pbar_j$, una ventana de inicio $[r_j, d_j]$ y un tiempo de viaje $p_j(s_j)$ que depende de su hora de salida $s_j$ según el perfil de tráfico. Cada bus trabaja de 06:00 a 22:00 y toma un almuerzo de 120\,min que debe iniciar dentro de su ventana (10:30--11:30, 12:00--13:00 o 13:30--14:30, por turnos). La carga $L_i$ de un bus es la suma de los tiempos de viaje de sus vueltas.
+
+\begin{equation}
+\text{lexmin}\ \Big(U,\ \Lmax\Big), \qquad U = \text{vueltas no atendidas}, \quad \Lmax = \max_i L_i .
+\end{equation}
+
+\subsection{List Scheduling adaptado}
+LS recorre las vueltas en orden de ventana $(r_j, \text{nominal}_j, \text{id}_j)$. Para cada una busca, en cada bus, la \textbf{salida factible más temprana} que respete la ventana, la jornada, el no solapamiento y el almuerzo. Entre los buses factibles elige el de \textbf{menor carga acumulada}, con desempate por salida más temprana y luego por índice de bus. Si ningún bus puede atenderla, la vuelta queda registrada como no atendida. LPT usa el mismo procedimiento, pero ordena las vueltas por su tiempo de viaje en la salida nominal, de mayor a menor.
+
+\subsection{Pseudocódigo}
+\begin{algorithm}[H]
+\caption{Tiempo de viaje $p_j(s)$ (modelo de velocidad por franjas)}\label{alg:tiempo}
+\begin{algorithmic}[1]
+\Function{TiempoViaje}{$s, \pbar$, franjas, $f_{\text{fuera}}$}
+  \State $\mathit{restante} \gets \pbar$;\; $t \gets s$
+  \ForAll{segmento $(\tau_{\text{fin}}, f)$ desde $s$ (franjas y tramos sin franja, en orden)}
+    \State $\mathit{cap} \gets (\tau_{\text{fin}} - t)/f$ \Comment{minutos base que caben en el segmento}
+    \If{$\mathit{cap} \ge \mathit{restante}$} \Return $t + \mathit{restante}\cdot f - s$ \EndIf
+    \State $\mathit{restante} \gets \mathit{restante} - \mathit{cap}$;\; $t \gets \tau_{\text{fin}}$
+  \EndFor
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{Salida factible más temprana en un bus}\label{alg:hueco}
+\begin{algorithmic}[1]
+\Function{BuscarHueco}{bus, $j$, $p$}
+  \ForAll{hueco libre $[g_0, g_1]$ del bus, en orden cronológico}
+    \State $s_0 \gets \max(r_j, g_0)$
+    \If{$s_0 > d_j$} \Return \textsc{ninguno} \EndIf
+    \State $\mathit{cand} \gets [\,s_0\,]$
+    \If{$\max(g_0, a_{\text{bus}}) \le b_{\text{bus}}$} \Comment{el almuerzo podría ir en este hueco}
+      \State agregar $\max(s_0,\ \max(g_0, a_{\text{bus}}) + 120)$ a $\mathit{cand}$
+    \EndIf
+    \ForAll{$s \in \mathit{cand}$}
+      \If{$s > d_j$ \textbf{o} $s + p(s) > g_1$} \Break \Comment{FIFO: más tarde tampoco cabe} \EndIf
+      \If{el almuerzo aún cabe con $[s, s + p(s))$ ocupado} \Return $(s,\ s + p(s))$ \EndIf
+    \EndFor
+  \EndFor
+  \State \Return \textsc{ninguno}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{List Scheduling (y LPT como variante de orden)}\label{alg:greedy}
+\begin{algorithmic}[1]
+\Function{Greedy}{instancia, orden, perfil}
+  \ForAll{bus $i$} \State $L_i \gets 0$;\; \textit{línea}$_i \gets \emptyset$ \EndFor
+  \ForAll{vuelta $j$ en orden}
+    \State $p \gets (t \mapsto \textsc{TiempoViaje}(t, \pbar_j, \text{perfil}))$
+    \State $\mathit{mejor} \gets$ \textsc{ninguno}
+    \ForAll{bus $i$ de la ruta}
+      \State $h \gets \textsc{BuscarHueco}(i, j, p)$
+      \If{$h \ne$ \textsc{ninguno} \textbf{y} $(L_i, h.\mathit{inicio}, i) < \mathit{clave}(\mathit{mejor})$} \State $\mathit{mejor} \gets (i, h)$ \EndIf
+    \EndFor
+    \If{$\mathit{mejor} =$ \textsc{ninguno}} \State marcar $j$ como \texttt{NO\_ASIGNADO}
+    \Else \State insertar $j$ en \textit{línea}$_i$;\; $L_i \gets L_i + (h.\mathit{fin} - h.\mathit{inicio})$
+    \EndIf
+  \EndFor
+  \ForAll{bus $i$} \State ubicar el almuerzo en su inicio factible más temprano \EndFor
+\EndFunction
+\Statex
+\State \textsc{LS}: \textsc{Greedy} con las vueltas ordenadas por $(r_j,\ \text{nominal}_j,\ \text{id}_j)$
+\State \textsc{LPT}: \textsc{Greedy} con las vueltas ordenadas por $(-\textsc{TiempoViaje}(\text{nominal}_j, \pbar_j),\ r_j,\ \text{id}_j)$
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Invariantes.} (I1) Tras cada inserción, la línea de tiempo de cada bus respeta ventana, jornada y no solapamiento, y conserva un hueco donde cabe el almuerzo. (I2) Por la propiedad FIFO del modelo de tráfico ($s \mapsto s + p(s)$ es no decreciente), dentro de un hueco la salida más temprana es también la que termina antes. (I3) Toda vuelta termina asignada a un solo bus o registrada como no atendida. Con I1 e I3, la solución final es factible; el validador lo comprueba en cada ejecución.
+
+\textbf{Complejidad.} \textsc{TiempoViaje} es $O(F)$ con $F = 7$ franjas; \textsc{BuscarHueco} es $O(k)$, con $k$ vueltas en el bus; LS completo es $O(n \log n + n\,m\,k)$, es decir, $O(n^2)$ con $k \approx n/m$. En las 35 rutas (hasta 166 vueltas y 44 buses) cada ruta se resuelve en decenas de milisegundos: entre 11 y 84\,ms, con una mediana de 37\,ms en el experimento E1.
+
+% ================================================================== 3
+\section{Integración en la arquitectura y el repositorio}\label{sec:integracion}
+El algoritmo forma parte del paquete \texttt{bus\_sched} del repositorio del grupo en GitHub (\href{https://github.com/MigueMoVi/Algoritmos-Avanzados_Proyecto}{\texttt{MigueMoVi/}\allowbreak\texttt{Algoritmos-Avanzados\_Proyecto}}). La figura~\ref{fig:arq} muestra el flujo: las instancias se generan desde el Excel del proyecto (o con \texttt{generate}), LS las resuelve con el perfil de tráfico elegido, el validador comprueba las siete restricciones y los módulos de métricas y visualización producen las salidas.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_arquitectura.png}
+\caption{Módulos del sistema y flujo de información.}\label{fig:arq}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Archivos que intervienen en el primer algoritmo (rutas dentro de \texttt{src/bus\_sched/}, salvo \texttt{tests/}).}\label{tab:archivos}
+\begin{tabularx}{\textwidth}{L{4.6cm}Y}
+\toprule
+Archivo & Responsabilidad \\
+\midrule
+\texttt{algorithms/greedy.py} & \texttt{greedy\_schedule}, \texttt{list\_scheduling} y \texttt{lpt} (Algoritmo~\ref{alg:greedy}). \\
+\texttt{model.py} & \texttt{Job}, \texttt{Bus}, \texttt{Instance}, \texttt{BusTimeline} (Algoritmo~\ref{alg:hueco}), \texttt{Schedule}; lectura y validación de instancias. \\
+\texttt{traffic.py} & Perfiles T0, T1, T2 y \texttt{travel\_time} (Algoritmo~\ref{alg:tiempo}). \\
+\texttt{builder.py} & Instancias desde el Excel, instancia manual, instancias aleatorias y fragmentos de rutas. \\
+\texttt{validator.py} & Verificación independiente de las siete restricciones. \\
+\texttt{metrics.py}, \texttt{viz.py} & Métricas, cota inferior y diagramas de Gantt. \\
+\texttt{cli.py} & Comandos \texttt{build}, \texttt{generate}, \texttt{run}, \texttt{compare}, \texttt{demo}, \texttt{profiles}. \\
+\texttt{algorithms/reference.py} & Implementación de referencia por fuerza bruta (sección~\ref{sec:referencia}). \\
+\texttt{tests/} & Pruebas automatizadas (sección~\ref{sec:pruebas}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ================================================================== 4
+\section{Decisiones de implementación}\label{sec:decisiones}
+\begin{enumerate}
+  \item \textbf{Tiempo continuo en minutos.} Las horas se guardan como minutos desde las 00:00 (\texttt{float}); el formato HH:MM se usa solo en la entrada y la salida. Así, la salida de una vuelta puede empezar justo cuando termina la anterior (por ejemplo, 08:27.0 en LPT).
+  \item \textbf{Salida más temprana.} Cada bus ofrece su salida factible más temprana. Por la propiedad FIFO, esa salida es también la que termina antes dentro del hueco, lo que permite cortar la búsqueda (\textbf{romper} del Algoritmo~\ref{alg:hueco}). LS no retrasa salidas para evitar la hora punta; esta limitación se analiza en la sección~\ref{sec:pendientes}.
+  \item \textbf{Almuerzo flexible con invariante.} El almuerzo no se fija al inicio: es un bloque de 120\,min con ventana de inicio. Una vuelta solo se acepta si después de insertarla el almuerzo todavía cabe en algún hueco, y el almuerzo se ubica al final en su inicio factible más temprano. Con un almuerzo fijo, la ruta RTI-01 quedaba infactible.
+  \item \textbf{Dos candidatos por hueco.} En cada hueco se prueba salir lo antes posible y salir justo después de ubicar el almuerzo en ese hueco. El segundo candidato evita perder vueltas cuyo inicio choca con el almuerzo, que podría ir antes.
+  \item \textbf{Selección del bus por clave lexicográfica} $(L_i, s, i)$: menor carga, salida más temprana e índice. La carga se redondea a $10^{-9}$ para que los empates no dependan de errores de coma flotante; el resultado es determinista.
+  \item \textbf{Validación independiente.} El validador no usa las líneas de tiempo del algoritmo: recalcula cobertura, ruta, ventana, jornada, duración $p_j(s_j)$, almuerzo y solapamientos con una tolerancia de $10^{-6}$\,min.
+  \item \textbf{Entradas validadas antes de resolver.} Toda instancia (Excel o JSON) pasa por las mismas reglas: campos obligatorios, horas HH:MM válidas, $r_j \le d_j$, $\pbar_j > 0$, vueltas que caben en la jornada (tolerancia de 1\,min por el redondeo de HH:MM), almuerzos válidos e identificadores únicos.
+\end{enumerate}
+
+% ================================================================== 5
+\section{Estructuras de datos}\label{sec:estructuras}
+\begin{table}[H]
+\centering\small
+\caption{Estructuras de datos ($k$ = vueltas asignadas al bus, $F$ = franjas del perfil).}\label{tab:estructuras}
+\begin{tabularx}{\textwidth}{L{2.6cm}YL{4.6cm}}
+\toprule
+Estructura & Implementación & Operaciones y costo \\
+\midrule
+\texttt{Job} & \texttt{dataclass} inmutable: id, ruta, $\pbar$, $r$, $d$, salida nominal & Acceso $O(1)$ \\
+\texttt{Bus} & \texttt{dataclass} inmutable: id, ruta, ventana de almuerzo $[a, b]$, duración & Acceso $O(1)$ \\
+\texttt{Instance} & Listas de vueltas y buses, jornada e índice por identificador & Lectura y escritura JSON $O(n + m)$; búsqueda por id $O(1)$ \\
+\texttt{TrafficProfile} & Lista ordenada de franjas (inicio, fin, factor) y factor fuera de franjas & \texttt{travel\_time} $O(F)$ \\
+\texttt{BusTimeline} & Tres listas paralelas ordenadas por inicio (inicios, fines, etiquetas) y la carga acumulada & Huecos $O(k)$; inserción con \texttt{bisect} $O(\log k)$ más desplazamiento $O(k)$; ¿cabe el almuerzo? $O(k)$ \\
+\texttt{Schedule} & Diccionario vuelta $\to$ (bus, salida, llegada), lista de no atendidas y almuerzos & Consulta $O(1)$; agrupación por bus $O(n \log n)$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Para \texttt{BusTimeline} se eligió una lista ordenada con búsqueda binaria en lugar de un árbol de intervalos. Cada bus realiza a lo sumo unas seis vueltas al día, así que el costo lineal del desplazamiento es despreciable y la estructura es más simple de verificar. Las tres listas paralelas permiten recorrer los huecos en orden con un generador y eliminar una vuelta por su etiqueta, operación que usa la implementación de referencia.
+
+% ================================================================== 6
+\section{Correspondencia entre pseudocódigo y código}\label{sec:correspondencia}
+Los números de línea corresponden a la versión del repositorio entregada con este avance.
+
+\begin{table}[H]
+\centering\small
+\caption{Algoritmo~\ref{alg:greedy} frente a \texttt{algorithms/greedy.py}.}\label{tab:corr-greedy}
+\begin{tabularx}{\textwidth}{L{2.4cm}YL{4.3cm}}
+\toprule
+Pseudocódigo & Código & Ubicación \\
+\midrule
+Líneas 2--3 & \texttt{timelines = [BusTimeline(b, ...) for b in inst.buses]}; la carga $L_i$ es \texttt{BusTimeline.load} & \texttt{greedy.py}, l.~34 \\
+Línea 4 & \texttt{for job in order:} & l.~36 \\
+Línea 5 & \texttt{dur = duration\_fn(profile, job.base)} & l.~37 (función en l.~26--28) \\
+Línea 6 & \texttt{best = None} & l.~38 \\
+Líneas 7--10 & \texttt{slot = tl.find\_slot(job, dur)}; \texttt{key = (round(tl.load, 9), slot[0], idx)} & l.~39--45 \\
+Líneas 11--12 & \texttt{sch.unassigned.append(job.id)} & l.~46--48 \\
+Líneas 13--14 & \texttt{tl.insert(s, e, job.id)}; \texttt{Assignment(...)} & l.~49--51 \\
+Líneas 15--16 & \texttt{tl.finalize\_lunch()} & l.~52--53 \\
+Línea 17 (LS) & \texttt{sorted(inst.jobs, key=lambda j: (j.r, j.nominal, j.id))} & l.~58--60 \\
+Línea 18 (LPT) & \texttt{key = \{j.id: profile.travel\_time(j.nominal, j.base)\}}; orden \texttt{(-key, r, id)} & l.~63--69 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Algoritmos~\ref{alg:hueco} y~\ref{alg:tiempo} frente a \texttt{model.py} y \texttt{traffic.py}.}\label{tab:corr-hueco}
+\begin{tabularx}{\textwidth}{L{2.4cm}YL{4.3cm}}
+\toprule
+Pseudocódigo & Código & Ubicación \\
+\midrule
+Alg.~\ref{alg:hueco}, l.~2 & \texttt{for g0, g1 in self.gaps():} (huecos de \texttt{\_gaps}) & \texttt{model.py}, l.~331 (l.~292--302) \\
+Alg.~\ref{alg:hueco}, l.~3--4 & \texttt{s0 = max(job.r, g0)}; \texttt{return None} si \texttt{s0 > job.d} & l.~332--334 \\
+Alg.~\ref{alg:hueco}, l.~5--7 & \texttt{cands = [s0]}; candidato después del almuerzo & l.~335--338 \\
+Alg.~\ref{alg:hueco}, l.~9 & \texttt{break} si \texttt{s > job.d} o \texttt{e > g1} (FIFO) & l.~340--344 \\
+Alg.~\ref{alg:hueco}, l.~10 & \texttt{self.\_lunch\_fits((s, e))} & l.~345--346 (función en l.~304--320) \\
+Alg.~\ref{alg:tiempo}, l.~3 & \texttt{for seg\_end, f in self.\_segments\_from(start):} & \texttt{traffic.py}, l.~96 (l.~79--89) \\
+Alg.~\ref{alg:tiempo}, l.~4--6 & \texttt{capacity = (seg\_end - t) / f}; retorno o avance & l.~97--101 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ================================================================== 7
+\section{Modificaciones respecto del diseño inicial}\label{sec:modificaciones}
+El diseño de LS definido en la Entrega 1 (orden, regla de selección del bus, almuerzo flexible e invariantes) se mantiene sin cambios. Se comprobó que el experimento E1 sobre las 35 rutas reproduce exactamente los mismos resultados (vueltas atendidas, $\Lmax$, brecha y desbalance de las 210 configuraciones); solo varían los tiempos de ejecución. Los cambios de este avance están alrededor del algoritmo:
+
+\begin{table}[H]
+\centering\small
+\caption{Modificaciones realizadas en este avance.}\label{tab:modificaciones}
+\begin{tabularx}{\textwidth}{L{3.5cm}YL{4.3cm}}
+\toprule
+Modificación & Motivo & Archivo \\
+\midrule
+Validación de instancias centralizada (\texttt{instance\_issues}, \texttt{InstanceError}) & Antes, un JSON incompleto terminaba en un error interno de Python; ahora se informa cada problema con un mensaje claro y el Excel y los JSON comparten las mismas reglas. & \texttt{model.py}, \texttt{builder.py} \\
+Lectura estricta de horas HH:MM & Horas como \texttt{25:00} o \texttt{8h} se aceptaban o fallaban sin explicación. & \texttt{timeutil.py} \\
+Generación de instancias nuevas (\texttt{generate}) & Permite crear instancias reproducibles (semilla) o fragmentos de rutas reales para probar el algoritmo en vivo. & \texttt{cli.py}, \texttt{builder.py} \\
+Interfaz común \texttt{solve} y registro de algoritmos & Todos los algoritmos se ejecutan con la misma llamada; prepara la integración de la segunda alternativa. & \texttt{algorithms/\_\_init\_\_.py} \\
+Implementación de referencia por fuerza bruta y comando \texttt{compare} & Validar LS en instancias diminutas contra el óptimo y verificar automáticamente los resultados. & \texttt{algorithms/reference.py}, \texttt{cli.py} \\
+Corrección del perfil de tráfico propio & El nombre del archivo se convertía a mayúsculas y no se encontraba en sistemas que distinguen mayúsculas. & \texttt{traffic.py} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ================================================================== 8
+\section{Demostración}\label{sec:demo}
+Las salidas siguientes son la ejecución real de los comandos desde la raíz del repositorio. Los tiempos de ejecución dependen del equipo.
+
+\subsection{Cargar una instancia real y ejecutar LS}
+La ruta RTI-01 se carga desde \texttt{data/instances/RTI-01.json}. El programa imprime las métricas, valida la solución y escribe la asignación de cada vuelta en un CSV.
+\salida{a4_run_rti01.txt}{Ejecución de List Scheduling sobre RTI-01 con tráfico T1.}{sal:rti01}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_gantt_RTI-01_LS_T1.png}
+\caption{Programa de RTI-01 (35 buses, 103 vueltas) obtenido por LS con tráfico T1. Fondo dorado: franjas de congestión; rayado: almuerzo.}\label{fig:gantt-rti01}
+\end{figure}
+
+\subsection{Generar una instancia nueva y resolverla}
+\texttt{generate} crea una instancia con la política de ventanas del proyecto y una semilla, de modo que se puede reproducir. También acepta un archivo JSON escrito a mano con el formato del repositorio.
+\salida{a4_generate.txt}{Generación de una instancia de 6 vueltas y 2 buses.}{sal:gen}
+\salida{a4_run_nueva.txt}{List Scheduling sobre la instancia generada (tráfico T2).}{sal:run-nueva}
+
+Con dos buses, las tres vueltas de la mañana (ventanas entre 06:14 y 07:09) no caben todas: la tercera no puede salir antes de que termine alguna de las dos primeras. LS atiende 5 de 6 vueltas y el validador confirma que la solución es factible.
+
+\subsection{Verificación de la salida}
+Cada fila del CSV indica la vuelta, el bus, la ventana, la salida, la llegada, la duración con tráfico y la duración base; las vueltas no atendidas llevan \texttt{bus = NO\_ASIGNADO}. Con esa información se puede comprobar a mano cualquier restricción, y el validador lo hace automáticamente en cada ejecución.
+
+% ================================================================== 9
+\section{Pruebas automatizadas}\label{sec:pruebas}
+Las pruebas usan \texttt{pytest}. La tabla~\ref{tab:pruebas} resume las 46 pruebas de los archivos del primer algoritmo y sus módulos (\texttt{test\_ls\_lpt.py}, \texttt{test\_traffic.py} y \texttt{test\_datos.py}).
+
+{\small
+\begin{longtable}{L{2.2cm}L{6.6cm}L{5.8cm}}
+\caption{Pruebas automatizadas del primer algoritmo.}\label{tab:pruebas}\\
+\toprule
+Tipo & Caso & Resultado esperado \\
+\midrule
+\endfirsthead
+\toprule
+Tipo & Caso & Resultado esperado \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Básico & Instancia manual con LS y LPT en T0, T1 y T2 (6 casos) & Solución válida que atiende las 8 vueltas \\
+Básico & Cargas máximas del ejemplo manual & T0: 270\,min (LS y LPT); T2: 329.0 (LS) y 333.2 (LPT) \\
+Básico & Bus de cada vuelta en el ejemplo manual (LS y LPT) & Igual a las trazas calculadas a mano \\
+Límite & Ventana de ancho cero ($r_j = d_j$) & Sale exactamente en $r_j$ \\
+Límite & Vuelta que termina exactamente a las 22:00 & Se acepta \\
+Límite & Un solo bus & Solución válida \\
+Límite & Duraciones iguales sin tráfico & LPT coincide con LS \\
+Adverso & 3 vueltas simultáneas y 1 bus & 2 vueltas no atendidas, solución válida \\
+Adverso & Peor caso clásico de LPT, $\{3, 3, 2, 2, 2\}$\,h con $m = 2$ & LPT obtiene 7\,h (el óptimo es 6\,h) \\
+Ventanas & 80 vueltas y 12 buses con tráfico T2 & Toda salida dentro de su ventana \\
+Tráfico & Duración asignada en la instancia manual & Igual a $p_j(s_j)$ del perfil \\
+Tráfico & Carga total con T2 frente a T0 & Mayor con T2 \\
+Almuerzo & Vuelta que choca con un almuerzo fijo & Queda no atendida \\
+Almuerzo & Vuelta que choca con un almuerzo flexible & El almuerzo se desplaza y la vuelta se atiende \\
+Almuerzo & Almuerzo de cada bus (60 vueltas, 9 buses) & Dentro de su ventana y de 120\,min \\
+Validación & Solución alterada a propósito & El validador la rechaza \\
+Validación & Cota inferior frente a $\Lmax$ & $LB \le \Lmax$ \\
+Validación & 400 vueltas y 60 buses & Solución válida; todas las vueltas contabilizadas \\
+Referencia & LS y LPT frente a la fuerza bruta: 4 instancias diminutas $\times$ 3 tráficos & Nunca mejores que el óptimo \\
+Referencia & Vueltas J1 a J5 del ejemplo manual, sin tráfico & LS alcanza el óptimo de la fuerza bruta (180\,min) \\
+Modelo de tráfico & T0 constante; cálculo de $p_{J1}(06{:}00) = 103.67$\,min en T2; propiedad FIFO; media de T1 igual a 1; perfiles inválidos rechazados; lectura y escritura JSON & Valores y propiedades esperados \\
+Datos & Excel de 35 rutas y 4\,733 vueltas; regla general de vueltas; JSON ida y vuelta & Coinciden con la regla general \\
+\end{longtable}}
+
+\salida{a4_pytest.txt}{Ejecución de las pruebas del primer algoritmo.}{sal:pytest}
+
+% ================================================================== 10
+\section{Validación de resultados}\label{sec:validacion}
+
+\subsection{Instancia pequeña resuelta manualmente}
+La instancia del ejemplo manual tiene 3 buses y 8 vueltas de 90\,min. Su solución con el perfil T2 se calculó a mano en la Entrega 1, aplicando el Algoritmo~\ref{alg:tiempo} franja por franja y el Algoritmo~\ref{alg:greedy} paso a paso. El programa reproduce el mismo resultado (Salida~\ref{sal:demo} y figura~\ref{fig:gantt-ls}), y una prueba automatizada lo fija.
+
+\salida{a4_demo.txt}{Instancia manual con LS y LPT (tráfico T2).}{sal:demo}
+
+\begin{table}[H]
+\centering\small
+\caption{Instancia manual con T2: cálculo a mano frente al programa (minutos).}\label{tab:manual}
+\begin{tabular}{lrrrrc}
+\toprule
+Algoritmo & Carga B1 & Carga B2 & Carga B3 & $\Lmax$ & ¿Coincide? \\
+\midrule
+LS (a mano)   & 329.0 & 318.0 & 219.0 & 329.0 & \\
+LS (programa) & 329.0 & 318.0 & 219.0 & 329.0 & Sí \\
+LPT (a mano)   & 333.2 & 304.6 & 228.0 & 333.2 & \\
+LPT (programa) & 333.2 & 304.6 & 228.0 & 333.2 & Sí \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_gantt_manual_LS_T2.png}
+\caption{Programa de la instancia manual obtenido por LS (T2).}\label{fig:gantt-ls}
+\end{figure}
+
+\subsection{Implementación de referencia por fuerza bruta}\label{sec:referencia}
+\texttt{algorithms/reference.py} enumera todas las soluciones de una instancia diminuta. Para cada vuelta, en orden de ventana, prueba cada bus con cada salida factible de una malla dentro de la ventana, más la opción de no atenderla. No usa cotas, reglas de dominancia ni atajos, solo descarta ramas infactibles. Devuelve el óptimo lexicográfico (mínimo de vueltas no atendidas y, entre ellas, mínimo $\Lmax$). Su costo crece como $(m \cdot \text{salidas por ventana} + 1)^n$, por eso se limita a 6 vueltas.
+
+Una heurística no puede superar al óptimo; si LS lo hiciera, habría un error en LS o en el validador. La prueba \texttt{test\_referencia\_ls\_y\_lpt\_nunca\_superan\_al\_optimo\_de\_fuerza\_bruta} lo comprueba en 4 instancias (3 a 5 vueltas, 1 a 3 buses) con los tres perfiles: 12 casos sin excepciones. La Salida~\ref{sal:ref} muestra la comparación para la instancia generada en la sección~\ref{sec:demo}.
+
+\salida{a4_ref.txt}{LS y LPT frente a la referencia por fuerza bruta (malla de 5 minutos).}{sal:ref}
+
+\subsection{Interpretación}
+En la instancia generada, LS y LPT atienden el mismo número de vueltas que el óptimo (5 de 6) y su $\Lmax$ es 3.4\,\% mayor que el óptimo (399.6 frente a 386.5\,min). La diferencia se debe a que LS siempre sale lo antes posible: el óptimo retrasa algunas salidas dentro de su ventana para pasar menos tiempo en la punta y reducir la carga. Sin tráfico (T0) la salida más temprana no tiene costo, y en las vueltas J1 a J5 del ejemplo manual LS alcanza el óptimo de la fuerza bruta (180\,min). Esta es una propiedad del algoritmo, no un error: LS fija una decisión por vuelta y no la revisa.
+
+% ================================================================== 11
+\section{Funcionalidades pendientes, errores conocidos y dificultades}\label{sec:pendientes}
+
+\subsection{Funcionalidades pendientes}
+\begin{itemize}
+  \item \textbf{Segunda alternativa de solución}: un método exacto por Ramificación y Poda para instancias pequeñas, integrado con la misma interfaz, las mismas entradas y el mismo formato de salida (Avance 5).
+  \item \textbf{Integración de la segunda alternativa en la comparación}: el comando \texttt{compare} ya resuelve una instancia con LS, LPT y la referencia por fuerza bruta y verifica sus relaciones; falta incorporar el método exacto para instancias de más de 6 vueltas.
+  \item \textbf{Evaluación de robustez} frente a variaciones aleatorias del tiempo de viaje (prototipo en \texttt{simulation.py}, no evaluado).
+\end{itemize}
+
+\subsection{Errores conocidos y limitaciones}
+\begin{itemize}
+  \item \textbf{LS no aprovecha retrasos de salida.} Con tráfico, salir unos minutos más tarde dentro de la ventana puede acortar el viaje (en el ejemplo manual, J4 dura 103.8\,min si sale a las 08:00 y 96.9\,min si sale a las 08:30). LS siempre sale lo antes posible, por lo que su $\Lmax$ puede quedar por encima del óptimo.
+  \item \textbf{Decisiones miopes.} LS asigna cada vuelta sin mirar las siguientes. En rutas saturadas puede dejar sin atender una vuelta que otra asignación sí atendería.
+  \item \textbf{Redondeo de HH:MM.} Las instancias JSON guardan horas al minuto. Por eso la verificación de que una vuelta cabe en la jornada usa una tolerancia de 1\,min, y el CSV muestra salidas y llegadas redondeadas al minuto (las columnas \texttt{inicio\_min} y \texttt{fin\_min} conservan los decimales).
+  \item \textbf{Orden de LPT.} La duración que ordena LPT se evalúa en la salida nominal, no en la salida que finalmente recibe la vuelta.
+\end{itemize}
+Durante este avance se corrigieron dos errores encontrados por las pruebas: un perfil de tráfico propio no se encontraba si el nombre del archivo tenía minúsculas, y una vuelta con un campo vacío (\texttt{null}) se descartaba sin aviso. Ahora el primero funciona y el segundo se informa como error de la instancia.
+
+\subsection{Dificultades encontradas}
+\begin{itemize}
+  \item \textbf{Almuerzo.} Con un almuerzo fijo, RTI-01 resultaba infactible. Se pasó a un almuerzo con ventana de inicio y a un invariante que garantiza que siempre quede un hueco para él; luego hubo que agregar el segundo candidato por hueco para no perder vueltas que chocan con el almuerzo.
+  \item \textbf{Tiempo de viaje dependiente de la hora.} Integrar la velocidad por franjas exige cuidar los tramos sin franja definida y las vueltas que cruzan varias franjas; se resolvió con un generador de segmentos y se verificó contra el cálculo a mano (103.67\,min).
+  \item \textbf{Métrica de brecha.} Comparar $\Lmax$ con la cota inferior de todas las vueltas daba brechas negativas cuando quedaban vueltas sin atender; la cota se calcula ahora sobre las vueltas atendidas.
+  \item \textbf{Reproducibilidad de los datos.} La regla de generación de vueltas debía coincidir con el Excel; los casos con mitad exacta se resolvieron usando el mismo redondeo que Python (mitad al par).
+\end{itemize}
+
+% ================================================================== 12
+\section{Conclusiones}
+\begin{enumerate}
+  \item List Scheduling está implementado, integrado en el paquete \texttt{bus\_sched} y disponible desde la línea de comandos: carga o genera una instancia, la resuelve, valida la solución y produce un CSV verificable.
+  \item La estructura principal \texttt{BusTimeline} mantiene los huecos de cada bus en listas ordenadas y garantiza, mediante un invariante, que el almuerzo siempre quepa.
+  \item El pseudocódigo se corresponde línea por línea con el código, y las modificaciones de este avance no cambian los resultados del algoritmo.
+  \item Las 46 pruebas automatizadas (básicas, límite y adversas) pasan. El resultado de la instancia manual coincide con el cálculo a mano, y en los 12 casos frente a la fuerza bruta LS nunca supera al óptimo.
+  \item La principal limitación de LS con tráfico es que no retrasa salidas; esto motiva la segunda alternativa del Avance 5.
+\end{enumerate}
+
+% ------------------------------------------------------------------ referencias
+\section*{Referencias}
+\begin{itemize}[leftmargin=*,label={}]
+\setlength{\itemindent}{-1em}
+\item Cormen, T. H., Leiserson, C. E., Rivest, R. L. y Stein, C. (2022). \emph{Introduction to algorithms} (4.ª ed.). MIT Press.
+\item Graham, R. L. (1966). Bounds for certain multiprocessing anomalies. \emph{Bell System Technical Journal, 45}(9), 1563--1581.
+\item Graham, R. L. (1969). Bounds on multiprocessing timing anomalies. \emph{SIAM Journal on Applied Mathematics, 17}(2), 416--429.
+\item Ichoua, S., Gendreau, M. y Potvin, J.-Y. (2003). Vehicle dispatching with time-dependent travel times. \emph{European Journal of Operational Research, 144}(2), 379--396.
+\item Pinedo, M. L. (2016). \emph{Scheduling: Theory, algorithms, and systems} (5.ª ed.). Springer.
+\end{itemize}
+
+\end{document}

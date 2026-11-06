@@ -1,0 +1,35 @@
+\section{Discusión crítica}\label{sec:discusion}
+
+\subsection{Interpretación y contraste con la teoría}
+\textbf{Por qué LS supera a LPT.} La garantía de LPT (Graham, 1969) supone que cualquier trabajo puede ejecutarse en cualquier momento, de modo que solo importa su tamaño. Con ventanas de inicio, el orden de procesamiento determina la factibilidad: cuando las ventanas son estrechas, el problema se parece a la partición de intervalos, donde procesar por hora de inicio es la estrategia adecuada (Kolen et al., 2007). LS conserva ese orden temporal; LPT lo rompe al insertar primero vueltas de la tarde y deja huecos fragmentados en la mañana. Con tráfico, además, la vuelta ``más larga'' es la que cae en hora punta, así que LPT ordena por congestión y concentra vueltas de punta en los mismos buses. Los resultados son consistentes en las tres escalas evaluadas: rutas reales, instancias de 100 vueltas y fragmentos de 10 vueltas.
+
+\textbf{Dónde pierde calidad LS.} El método exacto separa las dos causas. Sin tráfico, LS es casi siempre óptima: la salida más temprana no tiene costo y su asignación es buena. Con tráfico, la brecha proviene de dos fuentes: (1) las horas de salida, porque retrasar una vuelta dentro de su ventana puede acortar el viaje (propiedad de los tiempos dependientes de la hora, Ichoua et al., 2003), y (2) la asignación, porque LS no revisa decisiones anteriores. LS+R elimina la primera fuente de forma exacta y reduce la brecha media de 6.4\,\% a 2.2\,\% (T1); la brecha restante y las vueltas perdidas corresponden a la segunda.
+
+\textbf{Por qué reprogramar después y no durante la asignación.} La variante que retrasaba la salida al asignar cada vuelta mejoraba las instancias pequeñas pero perdía vueltas en las rutas completas: una vuelta retrasada bloquea a la siguiente del mismo bus, y ese efecto no se ve al decidir vuelta por vuelta. Reprogramar después de asignar garantiza por construcción que no se pierde ninguna vuelta. Es un ejemplo de por qué una mejora que funciona en instancias pequeñas debe verificarse también a escala.
+
+\textbf{Complejidad.} Las mediciones confirman el análisis: pendientes de 2.00 y 2.01 para LS y LPT, memoria lineal y crecimiento exponencial de B\&B. Que el tiempo y el conteo de evaluaciones de $p_j(s)$ tengan la misma pendiente indica que el modelo de costo (la evaluación de $p_j(s)$ como operación dominante) es adecuado y que la conclusión no depende del equipo. LS+R muestra una pendiente menor que 2 en el rango medido porque su término lineal tiene una constante grande; el análisis predice que converge al orden de LS, y la razón LS+R/LS, que baja de 6.5 a 1.18 entre 50 y 1\,600 vueltas, va en esa dirección.
+
+\subsection{Ventajas, limitaciones y cuándo conviene cada alternativa}
+\begin{table}[H]
+\centering\small
+\caption{Matriz de decisión entre alternativas.}\label{tab:decision}
+\begin{tabularx}{\textwidth}{L{1.8cm}YYL{3.2cm}}
+\toprule
+Alternativa & Ventajas & Limitaciones & Conviene cuando \\
+\midrule
+LS & Muy rápida ($O(n^2)$, 0.5\,s para 35 rutas); atiende más vueltas que LPT; óptima casi siempre sin tráfico & No retrasa salidas ni revisa decisiones; 5--6\,\% sobre el óptimo con tráfico & Se necesita una respuesta inmediata o no hay tráfico \\
+LPT & Garantía clásica sin ventanas & Con ventanas y tráfico pierde más vueltas y desbalancea más & Solo como comparación; no se recomienda en este problema \\
+LS+R & Mismas vueltas que LS y menor $\Lmax$ en todas las rutas con tráfico; brecha media de 1.6--2.2\,\% en instancias pequeñas & Unas 3--4 veces más lenta que LS en rutas reales; no recupera vueltas perdidas & Opción recomendada para rutas completas con tráfico \\
+B\&B & Óptimo probado; referencia para validar heurísticas & Exponencial: práctico hasta unas 12--14 vueltas & Instancias pequeñas, validación, fragmentos de rutas \\
+Fuerza bruta & Implementación independiente y simple & Muy lenta (hasta 2.4 millones de soluciones con 5 vueltas) & Solo para verificar B\&B \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Amenazas a la validez}
+\begin{itemize}
+  \item \textbf{Validez de constructo.} $\Lmax$ mide el equilibrio de la conducción, pero no otros costos operativos (combustible, cambios de conductor). La brecha frente a la cota inferior sobrestima la distancia al óptimo, porque la cota no considera ventanas ni almuerzo; por eso la calidad se mide también contra el óptimo exacto en instancias pequeñas.
+  \item \textbf{Validez interna.} Los tiempos dependen del equipo y de la carga del sistema; se mitigó con repeticiones (mediana), con la medición de memoria en una ejecución aparte y con el conteo de evaluaciones de $p_j(s)$, que no depende del equipo. Los algoritmos son deterministas y el piloto verificó que dos ejecuciones producen los mismos resultados.
+  \item \textbf{Validez externa.} Los factores de tráfico, las ventanas y los turnos de almuerzo son parámetros experimentales; los datos de las rutas provienen de un documento de 2020. Los resultados comparan algoritmos y no predicen la operación real. Las instancias aleatorias usan la misma política de ventanas que las reales, pero su distribución de salidas es uniforme, a diferencia de las salidas equiespaciadas de las rutas.
+  \item \textbf{Alcance del método exacto.} El óptimo se calcula con salidas en minutos enteros y supone que las vueltas de un bus siguen el orden de sus ventanas; la condición se comprueba en cada instancia y se cumple en las 35 rutas. Las conclusiones sobre la distancia al óptimo se basan en instancias de 8 a 10 vueltas y podrían no extrapolarse a rutas completas.
+\end{itemize}

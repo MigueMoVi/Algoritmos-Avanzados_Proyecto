@@ -15,3 +15,22 @@ R = responsable, A = apoyo, V = revisión.
 | Ejemplo manual | A | R | R | V |
 | Mecanismos de referencia (prototipos, etapa posterior) | R | | A | |
 | Informe de la Entrega 1 | R | A | A | A |
+
+---
+
+# Componentes de la Entrega 2
+
+Completar con R (responsable), A (apoyo) o V (revisión) según las contribuciones reales; cada fila
+debe poder verificarse con `git log --author="..." -- <archivo>`.
+
+| Componente | Archivos | Aguilar | Choque | Huacani | Moreano |
+|---|---|---|---|---|---|
+| Ramificación y Poda y fuerza bruta | `algorithms/bnb.py`, `algorithms/reference.py` |  |  |  |  |
+| LS+R (reprogramación de salidas) | `algorithms/retime.py` |  |  |  |  |
+| Interfaz común y línea de comandos | `algorithms/__init__.py`, `cli.py` |  |  |  |  |
+| Validación de entradas | `model.py`, `timeutil.py` |  |  |  |  |
+| Batería de pruebas | `tests/` |  |  |  |  |
+| Diseño experimental y E3 | `experiments/config_e3.json`, `experiments/run_e3.py` |  |  |  |  |
+| Experimento E2 | `experiments/run_e2.py` |  |  |  |  |
+| Manual técnico y README | `docs/manual_tecnico.md`, `README.md` |  |  |  |  |
+| Monografía de la Entrega 2 | `docs/entrega2/` |  |  |  |  |

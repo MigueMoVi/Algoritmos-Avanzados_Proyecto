@@ -1,0 +1,45 @@
+\section{Evaluación y selección del stack tecnológico}\label{sec:stack}
+
+\subsection{Alternativas y criterios}
+Para cada necesidad técnica se compararon al menos dos alternativas con cinco criterios: \textbf{pertinencia} para el problema, \textbf{reproducibilidad} (instalación libre y sin configuración oculta), \textbf{integración} con el resto del sistema, \textbf{curva de aprendizaje} para el grupo y \textbf{verificabilidad} (si sus resultados pueden comprobarse con pruebas).
+
+\begin{table}[H]
+\centering\small
+\caption{Matriz de comparación y decisión tecnológica.}\label{tab:stack}
+\begin{tabularx}{\textwidth}{L{2.6cm}L{3.4cm}L{2.6cm}Y}
+\toprule
+Necesidad & Alternativas consideradas & Selección & Justificación \\
+\midrule
+Lenguaje & Python 3, C++, Java & Python 3 & Lenguaje de referencia del curso; las heurísticas resuelven una ruta en milisegundos, así que la velocidad de C++ no cambia las conclusiones y sí aumenta el costo de desarrollo. \\
+Método exacto & Ramificación y Poda propia, CP-SAT (OR-Tools), programación lineal entera & B\&B propio; CP-SAT como prototipo opcional & B\&B no requiere dependencias y permite controlar cotas y dominancia; CP-SAT obliga a redondear $p_j(s)$ a minutos enteros y no está instalado en todos los equipos del grupo. \\
+Estructura de la línea de tiempo & Lista ordenada con \texttt{bisect}, árbol de intervalos & Lista ordenada & Cada bus hace a lo sumo unas seis vueltas: el costo lineal es despreciable y el código es más fácil de verificar. \\
+Pruebas & pytest, unittest & pytest & Parametrización, marcadores por categoría y mensajes claros; \texttt{unittest} exige más código repetitivo. \\
+Medición & \texttt{time}, \texttt{perf\_counter}, \texttt{timeit}; \texttt{tracemalloc}, \texttt{psutil} & \texttt{perf\_counter} y \texttt{tracemalloc} & Biblioteca estándar: sin dependencias y con medición de memoria por asignación de Python. \\
+Datos y resultados & CSV/JSON, base de datos & CSV/JSON + Excel & Formatos abiertos y legibles; el Excel permite verificar cálculos con fórmulas. \\
+Análisis y gráficos & pandas + matplotlib, hojas de cálculo & pandas + matplotlib & Figuras generadas por script, reproducibles a partir de los CSV. \\
+Documentación & \LaTeX, Word & \LaTeX + Markdown & Tablas y figuras se regeneran desde el programa; el manual técnico en Markdown se lee en GitHub. \\
+Control de versiones & Git/GitHub, carpetas compartidas & Git/GitHub & Historial verificable de cambios y contribuciones. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Procedimiento de aprendizaje e integración}
+Cada herramienta se incorporó con el mismo procedimiento: (1) prueba aislada con un ejemplo mínimo; (2) integración en un módulo del paquete; (3) prueba automatizada que fija el comportamiento esperado; (4) documentación del comando o de la función en el manual técnico. Por ejemplo, \texttt{tracemalloc} y el contador de evaluaciones de $p_j(s)$ se integraron en \texttt{experiments/run\_e3.py} y se cubrieron con pruebas que comprueban que cada medición registra la memoria pico, el número de evaluaciones y una firma reproducible del resultado (\texttt{tests/test\_experimentos.py}).
+
+\subsection{Dificultades de adopción y soluciones}
+\begin{table}[H]
+\centering\small
+\caption{Dificultades encontradas al adoptar las herramientas.}\label{tab:dificultades-stack}
+\begin{tabularx}{\textwidth}{L{3.0cm}YY}
+\toprule
+Herramienta & Dificultad & Solución \\
+\midrule
+Paquete Python & El nombre inicial del paquete causaba conflictos de importación & Se renombró a \texttt{bus\_sched} y se instala en modo editable (\texttt{pip install -e .}) \\
+PowerShell & La activación del entorno virtual fallaba por la política de ejecución & \texttt{Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass} (documentado en el manual) \\
+OR-Tools & No está disponible en todos los equipos & El prototipo CP-SAT es opcional; su prueba se omite automáticamente sin \texttt{ortools} \\
+\texttt{tracemalloc} & Medir memoria hace más lenta la ejecución y alteraría el tiempo & El tiempo se mide en repeticiones sin \texttt{tracemalloc}; la memoria, en una ejecución aparte \\
+pytest & Con más de 300 pruebas era difícil ejecutar solo una categoría & Marcadores asignados automáticamente según el nombre de cada prueba (\texttt{conftest.py}) \\
+\LaTeX & Listados con caracteres en español y salidas de consola & Tabla de sustitución de caracteres en \texttt{listings} y salidas guardadas como archivos de texto \\
+\bottomrule
+\end{tabularx}
+\end{table}
