@@ -52,7 +52,9 @@ Estos mecanismos se mantienen como referencia para etapas posteriores y **no for
 - **Cuatro alternativas** con una interfaz común: List Scheduling (`ls`), LPT (`lpt`),
   **LS+R** (`lsr`: LS + reprogramación óptima de salidas por bus, nueva en esta entrega) y
   Ramificación y Poda exacta (`bnb`), más la fuerza bruta como referencia (`fb`).
-- **334 pruebas** organizadas por categorías (`basico`, `limite`, `adverso`, `aleatorio`,
+- **Interfaz gráfica** de escritorio con OpenGL y Dear ImGui (opcional):
+  `pip install -e ".[gl]"` y `python -m bus_sched gui` (sección 24).
+- **348 pruebas** organizadas por categorías (`basico`, `limite`, `adverso`, `aleatorio`,
   `referencia`, `entradas`, `integracion`, `escala`, `unitario`): `python -m pytest -m aleatorio`.
 - **Diseño experimental definitivo** (`experiments/config_e3.json`), piloto con 20 controles de
   validez y reproducibilidad (`python experiments/run_e3.py --piloto`) y experimentos E3.
@@ -524,14 +526,15 @@ python -m pytest -q
 Resultado esperado (sin el paquete opcional `ortools`):
 
 ```text
-333 passed, 1 skipped
+346 passed, 2 skipped
 ```
 
 Esto significa:
 
 ```text
-333 pruebas aprobadas
-1 prueba omitida (prototipo CP-SAT, requiere ortools)
+346 pruebas aprobadas
+2 pruebas omitidas: prototipo CP-SAT (requiere ortools) y captura de la interfaz
+gráfica (se activa con BUS_SCHED_GUI=1)
 0 pruebas fallidas
 ```
 
@@ -748,7 +751,7 @@ Debe verificarse que:
 35 rutas
 4733 vueltas
 210 ejecuciones experimentales
-333 passed, 1 skipped
+346 passed, 2 skipped
 ```
 
 Los archivos finales principales deben estar en:
@@ -830,3 +833,29 @@ cd docs\entrega2; latexmk -pdf main.tex     # monografía de la Entrega 2
 Los resultados de E3 quedan en `results\E3\` (un CSV por familia, resúmenes, figuras y
 `metadatos.json` con la configuración, el commit y el entorno). El detalle de módulos, parámetros
 y formatos está en [`docs/manual_tecnico.md`](docs/manual_tecnico.md).
+
+## 24. Interfaz gráfica (OpenGL + Dear ImGui)
+
+Ventana de escritorio para resolver, comparar y ver el Gantt de cada algoritmo sin escribir
+comandos. Usa `imgui-bundle` (Dear ImGui + ImPlot + GLFW sobre OpenGL 3) y la misma capa de
+servicio que la línea de comandos (`src/bus_sched/servicio.py`), por lo que da los mismos
+resultados. Es opcional: sin el paquete, el resto del sistema funciona igual.
+
+```bash
+pip install -e ".[gl]"                     # una vez (Linux, Windows o macOS)
+python -m bus_sched gui                    # o: bus-sched-gui
+python -m bus_sched gui --ruta RTI-01 --trafico T1 --algs ls,lpt,lsr
+python -m bus_sched gui --ruta DEMO --trafico T2 --algs ls,lpt,lsr,bnb --pestana Gantt --gantt ls,bnb
+python -m bus_sched gui --ruta DEMO --captura gantt.png --pestana Gantt   # guarda una imagen y sale
+```
+
+* Panel izquierdo: instancia (ruta real, DEMO, fragmento de ruta, aleatoria o JSON), perfil de
+  tráfico y algoritmos (los que no admiten el tamaño se desactivan con el motivo).
+* Pestañas: **Comparación** (tabla y verificaciones de `compare`, gráfico de L_max frente a la
+  cota inferior), **Gantt** (zoom con la rueda, arrastrar para mover, doble clic para ajustar,
+  detalle de cada vuelta al pasar el mouse, dos algoritmos uno sobre otro), **Asignaciones**
+  (tabla por bus y exportación CSV a `results/`), **Robustez** (prototipo Monte Carlo) e
+  **Instancia** (vueltas, ventanas y almuerzos).
+* En Linux la ventana necesita OpenGL ≥ 3.3 (`glxinfo | grep "OpenGL version"`). En un servidor
+  sin pantalla, las capturas se obtienen con `xvfb-run -a python -m bus_sched gui ... --captura x.png`.
+* Prueba que abre la ventana: `BUS_SCHED_GUI=1 python -m pytest tests/test_servicio.py`.

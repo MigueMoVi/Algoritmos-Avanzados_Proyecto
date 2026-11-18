@@ -12,6 +12,10 @@ dependencies = ["openpyxl>=3.1", "pandas>=2.0", "matplotlib>=3.7"]
 [project.optional-dependencies]
 dev = ["pytest>=7"]
 referencia = ["ortools>=9.8"]   # prototipo CP-SAT (opcional)
+gl = ["imgui-bundle>=1.6"]      # interfaz gráfica OpenGL + Dear ImGui (opcional)
+
+[project.scripts]
+bus-sched-gui = "bus_sched.ui_gl.app:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

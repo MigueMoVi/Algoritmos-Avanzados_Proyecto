@@ -13,6 +13,9 @@ Resolver (misma entrada, misma salida para todos los algoritmos):
     python -m bus_sched demo --traffic T2            # ejemplo manual con LS, LPT, LS+R y B&B
     python -m bus_sched algorithms                   # algoritmos disponibles
 
+Interfaz gráfica (OpenGL + Dear ImGui, opcional: pip install -e ".[gl]"):
+    python -m bus_sched gui [--ruta DEMO --trafico T2 --algs ls,lpt,lsr,bnb]
+
 Algoritmos: ls (List Scheduling), lpt (LPT), lsr (LS + reprogramación de salidas),
 bnb (Ramificación y Poda, exacto, hasta 14 vueltas), fb (fuerza bruta, referencia
 para hasta 6 vueltas), cpsat (referencia opcional, requiere ortools).
@@ -326,6 +329,15 @@ def cmd_simulate(args) -> None:
     print(json.dumps(res, indent=2, ensure_ascii=False))
 
 
+def cmd_gui(args) -> None:
+    try:
+        from .ui_gl.app import main as gui_main
+    except ImportError as exc:
+        raise UserError("La interfaz gráfica necesita el paquete opcional imgui-bundle: "
+                        "pip install -e \".[gl]\"  (o: pip install imgui-bundle)") from exc
+    gui_main(args.resto)
+
+
 def cmd_profiles(args) -> None:
     for name in PROFILES:
         p = get_profile(name)
@@ -400,13 +412,22 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--seed", type=int, default=2026)
     s.set_defaults(func=cmd_simulate)
 
+    gp = sub.add_parser("gui", help="interfaz gráfica OpenGL + Dear ImGui (requiere: pip install -e \".[gl]\")",
+                        add_help=False)
+    gp.add_argument("resto", nargs=argparse.REMAINDER)
+    gp.set_defaults(func=cmd_gui)
+
     p = sub.add_parser("profiles", help="mostrar perfiles de tráfico")
     p.set_defaults(func=cmd_profiles)
     return ap
 
 
 def main(argv=None) -> None:
-    args = build_parser().parse_args(argv)
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["gui"]:               # las opciones de la interfaz las procesa ui_gl.app
+        args = argparse.Namespace(func=cmd_gui, resto=argv[1:])
+    else:
+        args = build_parser().parse_args(argv)
     try:
         args.func(args)
     except InstanceError as exc:

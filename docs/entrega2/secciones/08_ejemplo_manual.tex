@@ -1,6 +1,6 @@
-\section{Ejemplo manual}\label{sec:manual}
+\subsection{Ejemplo manual}\label{sec:manual}
 
-\subsection{Datos}
+\subsubsection{Datos}
 Se usa una ruta pequeña con \textbf{3 buses} y \textbf{8 vueltas} de duración base \textbf{90\,min} (cercana a la de RTI-08, 1.57\,h, redondeada para calcular a mano). Los almuerzos inician en: B1 entre 10:30 y 11:30, B2 entre 12:00 y 13:00, y B3 entre 13:30 y 14:30. Se usa el perfil de tráfico \textbf{T2}, que tiene factores redondos.
 
 \begin{table}[H]
@@ -22,7 +22,7 @@ J8 & 90 & 17:00--17:30 & 121.5 & 121.5 & 121.5 \\
 \end{tabular}
 \end{table}
 
-\subsection{Cálculo del tiempo de viaje con tráfico}
+\subsubsection{Cálculo del tiempo de viaje con tráfico}
 \textbf{J1 saliendo a las 06:00.} La franja 06:00--06:30 ($f = 0.9$) dura 30\,min reales y cubre $30/0.9 = 33.33$\,min base. Faltan 56.67\,min base, que en la punta mañana ($f = 1.3$) toman $56.67 \times 1.3 = 73.67$\,min. Entonces $p_{J1}(06{:}00) = 30 + 73.67 = \mathbf{103.67}$\,min y la llegada es a las 07:43.7.
 
 \textbf{J4 saliendo a las 08:00.} Hasta las 09:00 hay 60\,min reales a $f = 1.3$, que cubren 46.15\,min base; los 43.85 restantes van a $f = 1.0$. Entonces $p_{J4}(08{:}00) = 60 + 43.85 = \mathbf{103.85}$\,min.
@@ -37,7 +37,7 @@ J8 & 90 & 17:00--17:30 & 121.5 & 121.5 & 121.5 \\
 
 \captura[0.8\textwidth]{excel_calculadora_vuelta.png}{Hoja \emph{Calculadora vuelta} del Excel: cálculo de $p_{J1}(06{:}00)$ con el perfil T2. La duración calculada con fórmulas (103.67\,min, llegada 07:43) coincide con \texttt{bus\_sched.traffic.travel\_time(360, 90)} = 103.6667.}{fig:cap-calculadora}
 
-\subsection{Asignación con List Scheduling}
+\subsubsection{Asignación con List Scheduling}
 Orden de la lista: J1, J2, \dots, J8 (por inicio de ventana). En cada paso se muestran, para cada bus, la salida y llegada factibles y la carga previa (min).
 
 \begin{table}[H]
@@ -60,7 +60,7 @@ Paso & Vuelta & B1 & B2 & B3 & Elegido \\
 \end{tabular}
 \end{table}
 
-\subsection{Asignación con LPT}
+\subsubsection{Asignación con LPT}
 Ordenando por tiempo de viaje en la salida nominal (última columna de la tabla~\ref{tab:manual-datos}), el orden es J8 (121.5), J2 (117.0), J7 (116.3), J3 (114.2), J1 (110.3), J6 (108.0), J4 (100.4) y J5 (90.0).
 
 \begin{table}[H]
@@ -82,7 +82,7 @@ Paso & Vuelta & Elegido & Salida--llegada & $p_j(s_j)$ & Motivo \\
 \end{tabular}
 \end{table}
 
-\subsection{Resultado}
+\subsubsection{Resultado}
 \begin{table}[H]
 \centering\small
 \caption{Asignación final de cada vuelta ($p_j$ en minutos).}\label{tab:manual-asig}
@@ -137,7 +137,7 @@ Ambas estrategias atienden las 8 vueltas. Sin tráfico obtienen la misma carga m
 
 \captura{excel_instancia_manual.png}{Hoja \emph{Instancia manual} del Excel con las asignaciones de LS y LPT, las cargas por bus y la cota inferior $LB = 284.29$\,min.}{fig:cap-excel-manual}
 
-\subsection{Las cuatro alternativas sobre la instancia manual}\label{sec:manual-todas}
+\subsubsection{Las cuatro alternativas sobre la instancia manual}\label{sec:manual-todas}
 La misma instancia se resolvió con las cuatro alternativas en los tres escenarios mediante \texttt{compare}, que además verifica las relaciones esperadas entre los resultados.
 
 \begin{table}[H]

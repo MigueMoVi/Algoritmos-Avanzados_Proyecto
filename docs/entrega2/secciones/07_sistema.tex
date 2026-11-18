@@ -12,9 +12,11 @@ El flujo es el mismo para todas las instancias y alternativas: lectura (Excel, J
 \begin{lstlisting}
 Algoritmos-Avanzados_Proyecto/
 |-- src/bus_sched/       timeutil · traffic · model · builder · validator · metrics · viz · cli
-|   `-- algorithms/      __init__ (interfaz común) · greedy (LS, LPT) · retime (LS+R)
-|                        bnb (B&B) · reference (fuerza bruta) · cpsat (prototipo opcional)
-|-- tests/               334 pruebas en 12 archivos, organizadas por categorías
+|   |                    servicio (capa común de la interfaz gráfica)
+|   |-- algorithms/      __init__ (interfaz común) · greedy (LS, LPT) · retime (LS+R)
+|   |                    bnb (B&B) · reference (fuerza bruta) · cpsat (prototipo opcional)
+|   `-- ui_gl/           app (interfaz gráfica OpenGL + Dear ImGui, opcional)
+|-- tests/               348 pruebas en 13 archivos, organizadas por categorías
 |-- experiments/         run_experiments (E1) · run_e2 (E2) · run_e3 + config_e3.json (E3)
 |                        build_excel · export_latex · figuras
 |-- data/                raw/ (Excel, 35 rutas) · instances/ (JSON) · traffic/ (perfiles JSON)
@@ -42,6 +44,8 @@ Módulo & Responsabilidad \\
 \texttt{validator.py} & Verificación independiente de las siete restricciones. \\
 \texttt{metrics.py} & $\Lmax$, cota inferior, brecha, desbalance, utilización, saturación. \\
 \texttt{viz.py}, \texttt{cli.py} & Diagramas de Gantt y línea de comandos (\texttt{python -m bus\_sched}). \\
+\texttt{servicio.py} & Capa sin interfaz para la interfaz gráfica: carga de instancias, resolución (la misma función \texttt{compare} de la CLI), simulación, datos del Gantt y exportación CSV. \\
+\texttt{ui\_gl/app.py} & Interfaz gráfica de escritorio con OpenGL y Dear ImGui (\texttt{python -m bus\_sched gui}). \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -64,9 +68,29 @@ Comando & Función \\
 \texttt{run --alg ls|lpt|lsr|bnb|fb} & Resuelve una instancia: métricas, validación, CSV y Gantt. \\
 \texttt{compare --algs ls,lpt,lsr,bnb} & Resuelve la misma instancia con varias alternativas y verifica sus relaciones. \\
 \texttt{demo}, \texttt{profiles}, \texttt{algorithms} & Ejemplo manual, perfiles de tráfico, lista de alternativas. \\
+\texttt{gui} & Abre la interfaz gráfica OpenGL (sección~\ref{sec:gui}). \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\subsection{Interfaz gráfica con OpenGL y Dear ImGui}\label{sec:gui}
+Para la demostración y para explorar instancias sin escribir comandos, el sistema incluye una interfaz gráfica de escritorio construida con \textbf{Dear ImGui} sobre \textbf{OpenGL~3} (paquete \texttt{imgui-bundle}, que reúne Dear ImGui, ImPlot y GLFW). Se abre con \texttt{python -m bus\_sched gui} o con el comando \texttt{bus-sched-gui}, en Linux, Windows o macOS. Es opcional: se instala con \texttt{pip install -e ".[gl]"}, y sin ese paquete el resto del sistema funciona igual y el comando \texttt{gui} indica cómo instalarlo.
+
+\textbf{Diseño.} La interfaz solo dibuja: todo el trabajo pasa por \texttt{servicio.py}, que llama a las mismas funciones que la línea de comandos (\texttt{solve}, \texttt{validate}, \texttt{compute\_metrics}, \texttt{compare} y \texttt{simulate}). Por eso la interfaz y la CLI dan siempre los mismos resultados, y esa capa se prueba con pytest sin abrir ventanas (sección~\ref{sec:pruebas}). Ningún algoritmo se modificó. La resolución se ejecuta en un hilo aparte para que la ventana siga respondiendo mientras B\&B busca el óptimo. Dear ImGui es una interfaz de \emph{modo inmediato}: en cada cuadro se vuelve a dibujar todo a partir del estado actual, lo que mantiene el código corto y sin sincronización entre controles.
+
+\textbf{Uso.} El panel izquierdo elige la instancia (ruta real, instancia manual, fragmento de ruta, instancia aleatoria o archivo JSON), el perfil de tráfico (con su gráfico) y los algoritmos; los que no admiten el tamaño de la instancia se desactivan con el motivo. El panel derecho tiene cinco pestañas: \emph{Comparación} (la misma tabla y verificaciones de \texttt{compare}, más un gráfico de $\Lmax$ frente a la cota inferior), \emph{Gantt} (programa de cada bus con las franjas de congestión al fondo, zoom, desplazamiento, detalle de cada vuelta al pasar el mouse y dos algoritmos uno sobre otro), \emph{Asignaciones} (tabla por bus y exportación a CSV), \emph{Robustez} (el prototipo de simulación Monte Carlo con $\sigma$ y réplicas ajustables) e \emph{Instancia} (vueltas, ventanas y turnos de almuerzo).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/gui_comparacion.png}
+\caption{Interfaz gráfica: comparación de LS, LPT, LS+R y B\&B sobre la instancia manual con tráfico T2. Los valores coinciden con los de la sección~\ref{sec:manual-todas}.}\label{fig:gui-comparacion}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/gui_gantt.png}
+\caption{Interfaz gráfica: Gantt de LS (arriba) y de B\&B (abajo) sobre la instancia manual con tráfico T2. B\&B cambia de bus J5, J7 y J8 y retrasa algunas salidas.}\label{fig:gui-gantt}
+\end{figure}
 
 \subsection{Formatos y dependencias}
 Las instancias se guardan en JSON con horas HH:MM y duraciones en minutos; los perfiles de tráfico, en JSON con franjas (inicio, fin, factor). Cada ejecución produce un CSV con una fila por vuelta (ruta, vuelta, bus o \texttt{NO\_ASIGNADO}, ventana, salida, llegada, duración con tráfico y duración base). Los experimentos producen CSV con una fila por instancia, algoritmo y escenario, y un archivo \texttt{metadatos.json} con la configuración y el entorno (sección~\ref{sec:diseno-exp}). El formato completo está en el manual técnico (\texttt{docs/manual\_tecnico.md}).
@@ -77,7 +101,7 @@ Las instancias se guardan en JSON con horas HH:MM y duraciones en minutos; los p
  "jobs":  [{"id": "RTI-01-J001", "base_min": 148.8, "r": "06:00", "d": "06:15", "nominal": "06:00"}, ...]}
 \end{lstlisting}
 
-Dependencias: Python $\ge$ 3.10, pandas, openpyxl, matplotlib y pytest (\texttt{requirements.txt}); OR-Tools es opcional. Ningún archivo depende de rutas absolutas.
+Dependencias: Python $\ge$ 3.10, pandas, openpyxl, matplotlib y pytest (\texttt{requirements.txt}); OR-Tools e \texttt{imgui-bundle} (interfaz gráfica) son opcionales. Ningún archivo depende de rutas absolutas.
 
 \subsection{Manejo de entradas inválidas}\label{sec:invalidas}
 Antes de resolver, toda entrada se valida. Los errores se informan con un mensaje claro, sin trazas internas de Python, y el programa termina con código de salida 2. Si una instancia tiene varios problemas, se listan juntos (hasta 15, con el número de los restantes).

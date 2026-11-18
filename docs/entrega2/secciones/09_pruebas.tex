@@ -1,7 +1,7 @@
 \section{Estrategia de pruebas}\label{sec:pruebas}
 
 \subsection{Organización de la batería}
-La batería tiene \textbf{334 pruebas automatizadas} en 12 archivos y se ejecuta con \texttt{python -m pytest}. Cada prueba recibe una o más categorías (marcadores de pytest) según su nombre y su archivo, de modo que se puede ejecutar una categoría por separado, por ejemplo \texttt{python -m pytest -m adverso}. Una prueba puede pertenecer a más de una categoría.
+La batería tiene \textbf{348 pruebas automatizadas} en 13 archivos y se ejecuta con \texttt{python -m pytest}. Cada prueba recibe una o más categorías (marcadores de pytest) según su nombre y su archivo, de modo que se puede ejecutar una categoría por separado, por ejemplo \texttt{python -m pytest -m adverso}. Una prueba puede pertenecer a más de una categoría.
 
 \begin{table}[H]
 \centering\small
@@ -10,13 +10,13 @@ La batería tiene \textbf{334 pruebas automatizadas} en 12 archivos y se ejecuta
 \toprule
 Categoría & Pruebas & Qué cubre \\
 \midrule
-\texttt{basico} & 23 & Casos normales con resultado conocido: ejemplo manual (270, 329.0, 333.2, 322.1 y 311.6\,min), métricas, generador reproducible \\
-\texttt{limite} & 13 & Ventana de ancho cero, vuelta que termina a las 22:00, un solo bus, instancia vacía, tamaño máximo de B\&B, límite de tiempo agotado \\
-\texttt{adverso} & 14 & Peor caso clásico de LPT, más vueltas que buses, almuerzo bloqueante, soluciones alteradas (cada una de las siete restricciones por separado) \\
+\texttt{basico} & 26 & Casos normales con resultado conocido: ejemplo manual (270, 329.0, 333.2, 322.1 y 311.6\,min), métricas, generador reproducible, datos del Gantt de la interfaz \\
+\texttt{limite} & 14 & Ventana de ancho cero, vuelta que termina a las 22:00, un solo bus, instancia vacía, tamaño máximo de B\&B, límite de tiempo agotado \\
+\texttt{adverso} & 20 & Peor caso clásico de LPT, más vueltas que buses, almuerzo bloqueante, soluciones alteradas (cada una de las siete restricciones por separado), entradas erróneas en la interfaz gráfica \\
 \texttt{aleatorio} & 155 & Instancias aleatorias con semilla fija: validez, determinismo, LS+R $\le$ LS, cota válida, B\&B óptimo, FIFO \\
 \texttt{referencia} & 61 & Comparación con fuerza bruta, B\&B y resultados conocidos (E1) \\
-\texttt{entradas} & 22 & Entradas inválidas: campos, horas, números, ventanas, jornada, identificadores, archivos, perfiles \\
-\texttt{integracion} & 18 & Línea de comandos de punta a punta y procedimiento experimental \\
+\texttt{entradas} & 23 & Entradas inválidas: campos, horas, números, ventanas, jornada, identificadores, archivos, perfiles, interfaz gráfica sin su paquete \\
+\texttt{integracion} & 21 & Línea de comandos de punta a punta, procedimiento experimental y capa de servicio de la interfaz gráfica (mismos valores que \texttt{compare}) \\
 \texttt{escala} & 5 & 1\,500 vueltas sintéticas con 220 buses y las 35 rutas reales completas \\
 \texttt{unitario} & 23 & Propiedades de un componente: tráfico, datos, restricciones, dominancia \\
 \bottomrule
@@ -42,6 +42,7 @@ Archivo & Pruebas & Componente \\
 \texttt{test\_experimentos.py} & 5 & Medición, firma y controles del piloto \\
 \texttt{test\_escala.py} & 5 & Instancias grandes y rutas reales \\
 \texttt{test\_referencia.py} & 2 & Prototipos opcionales (CP-SAT, simulación) \\
+\texttt{test\_servicio.py} & 14 & Capa de servicio de la interfaz gráfica y comando \texttt{gui} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -81,4 +82,4 @@ Las pruebas encontraron errores reales que se corrigieron:
 
 \subsection{Ejecución}
 \salida{pytest.txt}{Ejecución de toda la batería (sin el paquete opcional \texttt{ortools}).}{sal:pytest}
-La prueba omitida corresponde al prototipo opcional CP-SAT, que solo se ejecuta si está instalado \texttt{ortools}.
+Las dos pruebas omitidas son el prototipo opcional CP-SAT, que solo se ejecuta si está instalado \texttt{ortools}, y la prueba que abre la interfaz gráfica y guarda una captura, que se activa con la variable de entorno \texttt{BUS\_SCHED\_GUI=1} para no abrir ventanas en cada ejecución.

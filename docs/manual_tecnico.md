@@ -19,6 +19,7 @@ entrada y salida, cómo reproducir las pruebas y los experimentos y cómo se org
 | matplotlib | ≥ 3.7 | diagramas de Gantt y figuras |
 | pytest | ≥ 7 | pruebas automatizadas |
 | ortools | ≥ 9.8 (opcional) | prototipo CP-SAT; sin él, su prueba se omite |
+| imgui-bundle | ≥ 1.6 (opcional) | interfaz gráfica OpenGL + Dear ImGui (`pip install -e ".[gl]"`) |
 
 Windows (PowerShell), desde la carpeta raíz del proyecto:
 
@@ -28,7 +29,8 @@ python -m venv .venv
 pip install -r requirements.txt
 pip install -e .
 python -m bus_sched build         # genera data/instances/*.json y data/traffic/*.json
-python -m pytest -q               # comprobación: todas aprobadas (1 omitida sin ortools)
+python -m pytest -q               # comprobación: 346 aprobadas, 2 omitidas (CP-SAT y captura de la GUI)
+pip install -e ".[gl]"            # opcional: interfaz gráfica (python -m bus_sched gui)
 ```
 
 Linux o macOS: igual, activando con `source .venv/bin/activate`.
@@ -81,6 +83,8 @@ docs/                          informes LaTeX, manual técnico, plan de aprendiz
 | `metrics` | `Schedule`, perfil | dict de métricas | `compute_metrics`, `lower_bound` |
 | `viz` | `Schedule`, perfil | PNG | `gantt` |
 | `cli` | argumentos | consola, CSV, PNG | `main` |
+| `servicio` | parámetros de la interfaz | `Resultado`, barras del Gantt, CSV | `cargar_instancia`, `resolver`, `simular`, `barras_gantt`, `exportar_csv` |
+| `ui_gl.app` | opciones de `gui` | ventana OpenGL, PNG (`--captura`) | `main` |
 
 Todas las alternativas de solución tienen la misma firma `función(instancia, perfil) -> Schedule`
 y se registran en `ALGORITHMS`; así comparten lectura, validación, métricas y formato de salida.
@@ -108,6 +112,7 @@ y se registran en `ALGORITHMS`; así comparten lectura, validación, métricas y
 | `run` | `--route` o `--instance`, `--alg`, `--traffic`, `--out`, `--gantt`, `--time-limit`, `--step` | métricas, validación, CSV, Gantt |
 | `compare` | `--route` o `--instance`, `--algs`, `--traffic`, `--detail`, `--out`, `--time-limit`, `--step` | tabla comparativa y verificaciones |
 | `demo` | `--traffic`, `--algs` | ejemplo manual |
+| `gui` | `--ruta`, `--instancia`, `--trafico`, `--algs`, `--pestana`, `--gantt`, `--simular`, `--captura`, `--ancho`, `--alto` | interfaz gráfica (requiere `imgui-bundle`) |
 
 * `--traffic`: `T0` (sin tráfico), `T1` (normalizado), `T2` (pesimista) o la ruta de un JSON de perfil.
 * `--time-limit`: segundos para B&B (60 por defecto). Si se alcanza, se informa la mejor solución
@@ -176,7 +181,7 @@ python -m pytest -v tests/test_bnb.py     # por archivo
 | `aleatorio` | instancias aleatorias con semilla fija: validez, determinismo, propiedades |
 | `referencia` | comparación con fuerza bruta, B&B y resultados conocidos |
 | `entradas` | entradas inválidas |
-| `integracion` | línea de comandos de punta a punta |
+| `integracion` | línea de comandos de punta a punta, capa de servicio de la interfaz gráfica |
 | `escala` | 1500 vueltas sintéticas y las 35 rutas reales |
 | `unitario` | propiedades de un componente (tráfico, datos, restricciones) |
 
@@ -232,3 +237,5 @@ Para compilar los informes: `cd docs\entrega2` y `latexmk -pdf main.tex` (o `pdf
 | `Ruta desconocida` | faltan las instancias | `python -m bus_sched build` |
 | `admite hasta 14 vueltas` | instancia grande para B&B | usar `ls`/`lsr` o un fragmento con `generate --from-route` |
 | la activación del entorno falla en PowerShell | política de ejecución | `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` |
+| `gui`: «necesita el paquete opcional imgui-bundle» | paquete no instalado | `pip install -e ".[gl]"` |
+| la ventana de `gui` no abre en Linux | sin OpenGL ≥ 3.3 o sin escritorio | `glxinfo \| grep "OpenGL version"`; sin pantalla: `xvfb-run -a` |

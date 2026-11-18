@@ -1,7 +1,7 @@
-\section{Análisis de complejidad}\label{sec:complejidad}
+\subsection{Análisis de complejidad}\label{sec:complejidad}
 Notación: $n$ vueltas, $m$ buses, $k_i$ vueltas del bus $i$ ($\sum_i k_i \le n$), $F = 7$ franjas, $w \le 61$ salidas candidatas por ventana (malla de 1\,min), $|\Phi|$ tamaño de un frente de Pareto y $\delta = n/m$ vueltas por bus. La \textbf{operación dominante} de todas las alternativas es la evaluación del tiempo de viaje $p_j(s)$ (\textsc{TiempoViaje}): cada candidato de salida exige al menos una, y el resto del trabajo por candidato es constante o proporcional a ellas.
 
-\subsection{Análisis teórico}
+\subsubsection{Análisis teórico}
 \textbf{List Scheduling.} Ordenar cuesta $O(n \log n)$. Para cada vuelta se consulta cada bus: \textsc{BuscarHueco} recorre los huecos del bus hasta pasar la ventana y, para cada candidato, comprueba si el almuerzo sigue cabiendo, en $O(k_i)$. Por vuelta el costo es $O(\sum_i (k_i + 1)) = O(n + m)$ y, en total,
 \[
 T_{\text{LS}}(n, m) = O\bigl(n \log n + n (n + m)\bigr) = O(n^2 + nm).

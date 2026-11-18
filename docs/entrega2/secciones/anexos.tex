@@ -1,4 +1,5 @@
-\section{Manual de instalación}\label{anx:instalacion}
+\section{Anexos}\label{sec:anexos}
+\subsection{Manual de instalación}\label{anx:instalacion}
 \textbf{Requisitos:} Python $\ge$ 3.10 en Windows, Linux o macOS; pandas, openpyxl, matplotlib y pytest. OR-Tools es opcional. El manual completo está en \texttt{docs/manual\_tecnico.md}.
 \begin{lstlisting}
 git clone https://github.com/MigueMoVi/Algoritmos-Avanzados_Proyecto
@@ -9,6 +10,7 @@ pip install -r requirements.txt
 pip install -e .
 python -m bus_sched build             # data/instances/*.json (35 rutas + DEMO)
 python -m pytest -q                   # comprobación de la instalación
+pip install -e ".[gl]"                # opcional: interfaz gráfica OpenGL + Dear ImGui
 \end{lstlisting}
 
 \begin{table}[H]
@@ -22,11 +24,13 @@ Síntoma & Causa & Solución \\
 \texttt{No module named bus\_sched} & Paquete no instalado & \texttt{pip install -e .} \\
 \texttt{Ruta desconocida} & Faltan las instancias & \texttt{python -m bus\_sched build} \\
 La activación falla en PowerShell & Política de ejecución & \texttt{Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass} \\
+\texttt{gui}: falta \texttt{imgui-bundle} & Paquete opcional no instalado & \texttt{pip install -e ".[gl]"} \\
+La ventana no abre en Linux & Sin OpenGL~3.3 o sin escritorio & Revisar con \texttt{glxinfo | grep "OpenGL version"}; en un servidor sin pantalla usar \texttt{xvfb-run} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\section{Manual de uso}\label{anx:uso}
+\subsection{Manual de uso}\label{anx:uso}
 \begin{lstlisting}
 python -m bus_sched profiles                                  # perfiles T0, T1, T2
 python -m bus_sched algorithms                                # alternativas disponibles
@@ -37,6 +41,9 @@ python -m bus_sched generate --n 8 --m 3 --seed 11 --out sesion.json
 python -m bus_sched generate --from-route RTI-08 --first 10 --every 10 --buses 3 --out frag.json
 python -m bus_sched compare --instance sesion.json --traffic T1 --algs ls,lpt,lsr,bnb
 python experiments/run_e3.py --piloto                         # piloto del diseño experimental
+python -m bus_sched gui                                       # interfaz gráfica
+python -m bus_sched gui --ruta RTI-01 --trafico T1 --algs ls,lpt,lsr
+python -m bus_sched gui --ruta DEMO --captura gantt.png --pestana Gantt --gantt ls,bnb
 \end{lstlisting}
 
 \begin{table}[H]
@@ -59,11 +66,25 @@ Parámetro & Valores & Efecto \\
 \end{tabularx}
 \end{table}
 
+\textbf{Interfaz gráfica.} Las opciones de \texttt{gui} solo fijan el estado inicial; todo se puede cambiar después en la ventana. \texttt{--ruta}, \texttt{--instancia}, \texttt{--trafico} y \texttt{--algs} eligen la instancia, el perfil y los algoritmos marcados; \texttt{--pestana} la pestaña inicial; \texttt{--gantt ls,bnb} los algoritmos del Gantt (dos se muestran uno sobre otro); \texttt{--simular} ejecuta la simulación al resolver, y \texttt{--captura archivo.png} resuelve, guarda una imagen de la ventana y termina. En el Gantt, la rueda del mouse hace zoom, arrastrar desplaza, doble clic ajusta la vista y al pasar sobre una vuelta se ve su bus, salida, llegada, duración y ventana.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/gui_gantt_ruta.png}
+\caption{Interfaz gráfica: Gantt de LS+R en la ruta RTI-01 (103 vueltas, 35 buses) con tráfico T1 y el detalle de una vuelta.}\label{fig:gui-ruta}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/gui_robustez.png}
+\caption{Interfaz gráfica: pestaña \emph{Robustez} (prototipo de simulación) para LS y LS+R en RTI-01 con tráfico T2, $\sigma = 0.10$ y 200 réplicas.}\label{fig:gui-robustez}
+\end{figure}
+
 \textbf{Instancia propuesta durante una sesión.} Puede generarse con parámetros (\texttt{generate --n --m --seed}), tomarse de una ruta real (\texttt{generate --from-route}) o escribirse a mano en JSON con el formato de la sección~\ref{sec:sistema}. Después se compara con \texttt{compare}, que verifica automáticamente las relaciones entre las alternativas:
 \salida{frag.txt}{Generación de un fragmento de la ruta RTI-08.}{sal:frag}
 \salida{frag_cmp.txt}{Comparación de las cuatro alternativas sobre el fragmento (tráfico T1).}{sal:frag-cmp}
 
-\section{Bitácora resumida del proyecto}\label{anx:bitacora}
+\subsection{Bitácora resumida del proyecto}\label{anx:bitacora}
 La tabla resume la evolución del proyecto según el historial del repositorio. Además, cada integrante mantiene una bitácora individual de aprendizaje con una fila por sesión de trabajo (fecha, necesidad del plan, actividad, fuente, lo aprendido, archivo o commit donde se aplicó, dificultad y solución, y horas) y una reflexión al cierre de cada entrega. Ambas están en la carpeta \texttt{docs/bitacora/}.
 
 {\small\setlength{\tabcolsep}{4pt}
@@ -87,10 +108,12 @@ Fecha & Hito & Qué se hizo & Dificultad y solución \\
 05/11/2026 & Avance 6 & Batería de 334 pruebas por categorías; pruebas aleatorias con semilla, de componentes y de escala & Las pruebas detectaron que el validador fallaba con un bus ajeno a la ruta: corregido \\
 05/11/2026 & Avance 6 & LS+R: reprogramación óptima de salidas sobre la asignación de LS & Retrasar durante la asignación perdía vueltas: se reprograma después de asignar \\
 05/11/2026 & Avance 6--7 & Diseño experimental definitivo, piloto con 20 controles y experimentos E3 & Medir memoria alteraba el tiempo: mediciones separadas \\
-05/11/2026 & Avance 7 & Manual técnico, plan de aprendizaje actualizado y esta monografía & --- \\
+05/11/2026 & Avance 7 & Manual técnico, plan de aprendizaje actualizado y esta monografía & Una revisión independiente encontró afirmaciones que no coincidían con los datos: corregidas contra los CSV \\
+17/11/2026 & Entrega 2 & Monografía con la estructura de la guía (secciones 1 a 14) & La numeración no coincidía con la guía: secciones reorganizadas sin cambiar el contenido \\
+17/11/2026 & Entrega 2 & Interfaz gráfica con OpenGL y Dear ImGui sobre una capa de servicio común; 14 pruebas nuevas (348 en total) & La fuente por defecto no tiene algunos símbolos: se reemplazan; las capturas sin pantalla se obtienen con \texttt{xvfb-run} \\
 \end{longtable}}
 
-\section{Contribuciones}\label{anx:contrib}
+\subsection{Contribuciones}\label{anx:contrib}
 R = responsable, A = apoyo, V = revisión. La matriz de la Entrega 1 se mantiene en \texttt{docs/matriz\_contribuciones.md}; las contribuciones de la Entrega 2 se registran en el mismo archivo y se verifican con el historial del repositorio (\texttt{git log --author="..." -- <archivo>}).
 \begin{table}[H]
 \centering\small
@@ -123,13 +146,14 @@ LS+R & \texttt{algorithms/retime.py}, \texttt{tests/test\_lsr.py} \\
 Interfaz común y validación de entradas & \texttt{algorithms/\_\_init\_\_.py}, \texttt{cli.py}, \texttt{model.py}, \texttt{tests/test\_entradas.py}, \texttt{tests/test\_cli.py} \\
 Batería de pruebas & \texttt{tests/conftest.py}, \texttt{tests/test\_aleatorias.py}, \texttt{tests/test\_componentes.py}, \texttt{tests/test\_escala.py} \\
 Diseño experimental y experimentos & \texttt{experiments/config\_e3.json}, \texttt{run\_e2.py}, \texttt{run\_e3.py}, \texttt{results/E2\_*}, \texttt{results/E3/} \\
+Interfaz gráfica & \texttt{servicio.py}, \texttt{ui\_gl/app.py}, \texttt{tests/test\_servicio.py} \\
 Documentación & \texttt{docs/manual\_tecnico.md}, \texttt{docs/plan\_aprendizaje.md}, \texttt{docs/entrega2/} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \clearpage
-\section{Correcciones realizadas y dificultades pendientes}\label{anx:correcciones}
+\subsection{Correcciones realizadas y dificultades pendientes}\label{anx:correcciones}
 \begin{table}[H]
 \centering\small
 \caption{Correcciones incorporadas durante el segundo periodo.}\label{tab:correcciones}
@@ -142,7 +166,7 @@ Calidad con tráfico & Se cuantificó la distancia de LS al óptimo y se impleme
 Entradas & Toda instancia se valida con mensajes claros; antes, un JSON incompleto terminaba en un error interno. \\
 Validador & Ya no falla con un bus ajeno a la ruta: informa la violación. \\
 Perfiles propios & Se encuentran aunque el nombre del archivo tenga minúsculas. \\
-Pruebas & De un plan de 36 pruebas a una batería de 334 organizada por categorías, con instancias aleatorias reproducibles y pruebas de escala. \\
+Pruebas & De un plan de 36 pruebas a una batería de 348 organizada por categorías, con instancias aleatorias reproducibles y pruebas de escala. \\
 Experimentación & De un experimento sobre rutas reales a un diseño definitivo con cuatro familias, piloto, metadatos y conteo de la operación dominante. \\
 Documentación & Manual técnico con instalación, módulos, parámetros, formatos y reproducción; plan de aprendizaje actualizado. \\
 \bottomrule
@@ -153,12 +177,12 @@ Documentación & Manual técnico con instalación, módulos, parámetros, format
 \begin{itemize}
   \item B\&B solo es práctico hasta unas 14 vueltas; para rutas completas no hay todavía una referencia exacta.
   \item LS+R no cambia la asignación de LS: no recupera vueltas no atendidas ni corrige asignaciones desfavorables.
-  \item La robustez frente a variaciones aleatorias del tráfico no se ha evaluado.
+  \item La robustez frente a variaciones aleatorias del tráfico solo existe como prototipo (pestaña \emph{Robustez} de la interfaz y comando \texttt{simulate}); falta el experimento sistemático.
   \item Los factores de tráfico son parámetros experimentales y no mediciones de Cusco.
   \item Las bitácoras individuales y la matriz de contribuciones de la Entrega 2 deben completarse con las sesiones y los commits de cada integrante.
 \end{itemize}
 
-\section{Evidencias de ejecución en el equipo del grupo}\label{anx:evidencias}
+\subsection{Evidencias de ejecución en el equipo del grupo}\label{anx:evidencias}
 Capturas de la ejecución del sistema en el equipo del grupo (Windows, PowerShell, entorno virtual \texttt{.venv}), obtenidas al cierre del primer periodo.
 
 \captura{build_instancias.png}{Generación de las 35 instancias y de la instancia DEMO (\texttt{python -m bus\_sched build}).}{fig:cap-build}
@@ -167,7 +191,7 @@ Capturas de la ejecución del sistema en el equipo del grupo (Windows, PowerShel
 \captura{run_experiments_E1.png}{Ejecución del experimento E1 (\texttt{python experiments/run\_experiments.py}).}{fig:cap-e1}
 \captura[0.85\textwidth]{build_excel.png}{Generación del Excel de resultados (\texttt{python experiments/build\_excel.py}).}{fig:cap-build-excel}
 
-\section{Resultados por ruta}\label{anx:rutas}
+\subsection{Resultados por ruta}\label{anx:rutas}
 Resultados de las 35 rutas con LS, LPT y LS+R (experimento E3, familia de rutas reales). NA = vueltas no atendidas; $\Lmax$ en horas; $\rho$ = saturación de la flota. Datos completos en \texttt{results/E3/rutas\_reales.csv}.
 
 \input{tablas/anexo_rutas_e3}
