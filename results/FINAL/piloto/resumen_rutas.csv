@@ -1,0 +1,5 @@
+trafico,algoritmo,rutas,no_atendidas,Lmax_medio_min,brecha_media_pct,tiempo_total_s,tiempo_medio_ms,tiempo_max_ms,violaciones
+T1,LS,2,25,621.3145,13.2285,0.0179,8.9364,11.8635,0
+T1,LPT,2,42,676.9189,35.9728,0.0165,8.2501,9.6531,0
+T1,LS+R,2,25,617.2035,12.2943,0.1199,59.9416,101.6981,0
+T1,LS+R+BL,2,25,597.8495,8.3541,12.2680,6134.0023,8653.7089,0

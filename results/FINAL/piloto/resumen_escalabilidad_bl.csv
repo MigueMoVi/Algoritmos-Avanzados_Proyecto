@@ -1,0 +1,5 @@
+algoritmo,n,m,tiempo_ms_mediana,evals_p_mediana,bl_iteraciones_mediana,bl_evaluaciones_bus_mediana
+LS+R,50,11,11.9553,10038.0000,,
+LS+R+BL,50,11,1322.7820,1483661.0000,11.0000,1905.0000
+LS+R,100,23,26.6376,32376.0000,,
+LS+R+BL,100,23,1863.8153,2541737.0000,21.0000,3762.0000

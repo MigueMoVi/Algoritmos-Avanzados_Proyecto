@@ -1,0 +1,9 @@
+ruta,buses,vueltas,trafico,algoritmo,no_atendidas,Lmax_min,cota_min,brecha_pct,desbalance_min,tiempo_ms,violaciones,firma,bl_iteraciones,bl_insertar,bl_expulsion,bl_reubicar,bl_intercambiar,bl_evaluaciones_bus,bl_limite_alcanzado
+RTI-01,35,103,T1,LS,0,466.3383,423.7870,10.0407,153.9269,11.8635,0,4b81f1b8f1df,,,,,,,
+RTI-01,35,103,T1,LPT,3,584.0008,412.4813,41.5824,277.7436,9.6531,0,8b601e5dbf5e,,,,,,,
+RTI-01,35,103,T1,LS+R,0,458.9493,423.7870,8.2971,153.4610,101.6981,0,7eb788327ac3,,,,,,,
+RTI-01,35,103,T1,LS+R+BL,0,434.8159,423.7870,2.6025,110.1202,8653.7089,0,86dada0ec164,73,0,0,3,70,10735,False
+RTU-22,19,127,T1,LS,25,776.2908,666.8227,16.4164,140.8113,6.0093,0,256d04fc0f97,,,,,,,
+RTU-22,19,127,T1,LPT,39,769.8369,590.5318,30.3633,247.5418,6.8472,0,81745b93cbc8,,,,,,,
+RTU-22,19,127,T1,LS+R,25,775.4578,666.8227,16.2914,150.2947,18.1851,0,e7bda5b4beb3,,,,,,,
+RTU-22,19,127,T1,LS+R+BL,25,760.8831,666.8227,14.1058,129.2225,3614.2957,0,9fbc189857f5,3,0,0,1,2,6030,False

@@ -1,0 +1,53 @@
+{
+  "descripcion": "Experimentos definitivos (E4 y E5) de la entrega final. Cada familia fija sus instancias, semillas, algoritmos y escenarios; el piloto usa una versión reducida para comprobar el procedimiento.",
+  "familias": {
+    "optimo": {
+      "pregunta": "¿Cuánto se acerca cada heurística, incluida la búsqueda local, al óptimo exacto?",
+      "algoritmos": ["ls", "lpt", "lsr", "lsbl", "bnb"],
+      "instancias": "la instancia manual, un fragmento de 10 vueltas y 3 buses de cada una de las 35 rutas (mismas que E2) y 10 instancias aleatorias de 12 vueltas y 3 buses",
+      "aleatorias_n": 12,
+      "aleatorias_m": 3,
+      "aleatorias_semillas": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+      "dispersion_base": 0.3,
+      "duracion_base_min": 120,
+      "trafico": ["T0", "T1", "T2"],
+      "limite_bnb_s": 60
+    },
+    "rutas": {
+      "pregunta": "¿Qué mejora aporta la búsqueda local en las 35 rutas reales y a qué costo de tiempo?",
+      "algoritmos": ["ls", "lpt", "lsr", "lsbl"],
+      "trafico": ["T0", "T1", "T2"],
+      "limite_bl_s": 60
+    },
+    "escalabilidad_bl": {
+      "pregunta": "¿Cómo crecen el tiempo y las evaluaciones de la búsqueda local con el número de vueltas?",
+      "algoritmos": ["lsr", "lsbl"],
+      "tamanos_n": [50, 100, 200, 400, 800],
+      "vueltas_por_bus": 4.4,
+      "dispersion_base": 0.3,
+      "duracion_base_min": 120,
+      "semillas": [0, 1, 2],
+      "trafico": ["T1"],
+      "limite_bl_s": 600
+    },
+    "robustez": {
+      "pregunta": "¿Qué tan bien soporta cada plan la variación aleatoria de los tiempos de viaje?",
+      "algoritmos": ["ls", "lsr", "lsbl"],
+      "trafico": ["T1", "T2"],
+      "escenarios": [
+        {"sigma": 0.05, "sigma_dia": 0.0},
+        {"sigma": 0.10, "sigma_dia": 0.0},
+        {"sigma": 0.20, "sigma_dia": 0.0},
+        {"sigma": 0.10, "sigma_dia": 0.05}
+      ],
+      "replicas": 200,
+      "semilla": 2026
+    }
+  },
+  "piloto": {
+    "optimo": {"aleatorias_semillas": [0], "trafico": ["T1"], "solo_manual_y_rutas": ["RTI-01", "RTU-22"]},
+    "rutas": {"rutas": ["RTI-01", "RTU-22"], "trafico": ["T1"]},
+    "escalabilidad_bl": {"tamanos_n": [50, 100], "semillas": [0]},
+    "robustez": {"rutas": ["RTI-01"], "trafico": ["T1"], "replicas": 30}
+  }
+}
