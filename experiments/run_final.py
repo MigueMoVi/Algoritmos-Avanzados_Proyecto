@@ -166,7 +166,7 @@ def fam_rutas(c, piloto):
                   violaciones=("violaciones", "sum"))
              .reset_index())
     if len(bl) and len(base):
-        j = base.join(bl, lsuffix="_r", rsuffix="_bl").join(ls[["no_atendidas", "Lmax_min"]]
+        j = base.merge(bl, how="left", left_index=True, right_index=True, suffixes=("_r", "_bl")).join(ls[["no_atendidas", "Lmax_min"]]
                                                             .rename(columns=lambda x: x + "_ls"))
         j["recupera"] = j["no_atendidas_r"] - j["no_atendidas_bl"]
         j["mejora_Lmax_min"] = j["Lmax_min_r"] - j["Lmax_min_bl"]
@@ -297,7 +297,7 @@ def controles(dfs) -> list[dict]:
         key = ["instancia", "trafico"] if fam == "optimo" else ["ruta", "trafico"]
         r = d[d.algoritmo == "LS+R"].set_index(key)
         b = d[d.algoritmo == "LS+R+BL"].set_index(key)
-        jj = r.join(b, lsuffix="_r", rsuffix="_b")
+        jj = r.merge(b, how="left", left_index=True, right_index=True, suffixes=("_r", "_b"))
         malos = jj[(jj.no_atendidas_b > jj.no_atendidas_r) |
                    ((jj.no_atendidas_b == jj.no_atendidas_r) & (jj.Lmax_min_b > jj.Lmax_min_r + 1e-6))]
         add(f"{fam}: LS+R+BL nunca es peor que LS+R", malos.empty, f"{len(malos)} casos")
