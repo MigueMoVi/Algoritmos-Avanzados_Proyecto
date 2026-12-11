@@ -12,11 +12,13 @@ Resolver (misma entrada, misma salida para todos los algoritmos):
     python -m bus_sched compare --instance nueva.json --algs ls,lpt,lsr,bnb --traffic T2
     python -m bus_sched demo --traffic T2            # ejemplo manual con LS, LPT, LS+R y B&B
     python -m bus_sched algorithms                   # algoritmos disponibles
+    python -m bus_sched modelo --route DEMO --traffic T2 --alg ls   # modelo y correspondencia
 
 Interfaz gráfica (OpenGL + Dear ImGui, opcional: pip install -e ".[gl]"):
     python -m bus_sched gui [--ruta DEMO --trafico T2 --algs ls,lpt,lsr,bnb]
 
 Algoritmos: ls (List Scheduling), lpt (LPT), lsr (LS + reprogramación de salidas),
+lsbl (LS+R + búsqueda local),
 bnb (Ramificación y Poda, exacto, hasta 14 vueltas), fb (fuerza bruta, referencia
 para hasta 6 vueltas), cpsat (referencia opcional, requiere ortools).
 """
@@ -209,8 +211,24 @@ def compare(inst: Instance, profile, algs: list[str], time_limit_s: float | None
             checks.append(("DIFERENCIA ESPERADA",
                            f"LS+R reduce L_max en {lb_ - lr:.1f} min ({100 * (lb_ - lr) / lb_:.1f} %) "
                            "respecto de LS con las mismas vueltas: reprograma las salidas de cada bus"))
+    if "lsr" in val and "lsbl" in val:
+        if val["lsbl"][0] > val["lsr"][0] or (val["lsbl"][0] == val["lsr"][0]
+                                              and val["lsbl"][1] > val["lsr"][1] + TOL):
+            checks.append(("ERROR", "LS+R+BL no puede ser peor que LS+R: parte de ella y sólo "
+                                    "acepta mejoras"))
+        elif same("lsr", "lsbl"):
+            checks.append(("OK", "LS+R+BL no encontró movimientos que mejoren a LS+R"))
+        elif val["lsbl"][0] < val["lsr"][0]:
+            checks.append(("DIFERENCIA ESPERADA",
+                           f"LS+R+BL atiende {val['lsr'][0] - val['lsbl'][0]} vuelta(s) más que LS+R: "
+                           "reinserta vueltas no atendidas expulsando y reubicando otras"))
+        else:
+            d = val["lsr"][1] - val["lsbl"][1]
+            checks.append(("DIFERENCIA ESPERADA",
+                           f"LS+R+BL reduce L_max en {d:.1f} min ({100 * d / val['lsr'][1]:.1f} %) "
+                           "respecto de LS+R: reubica e intercambia vueltas entre buses"))
     for e in exact[:1]:                 # B&B (o la fuerza bruta si es el único exacto)
-        for h in ("ls", "lpt", "lsr"):
+        for h in ("ls", "lpt", "lsr", "lsbl"):
             if h not in val:
                 continue
             (ue, le), (uh, lh) = val[e], val[h]
@@ -325,8 +343,71 @@ def cmd_simulate(args) -> None:
     inst = _load_instance(args)
     profile = get_profile(args.traffic)
     sch = solve(inst, args.alg, profile)
-    res = simulate(sch, profile, args.sigma, args.reps, args.seed)
+    if args.sigma < 0 or args.sigma_dia < 0 or args.reps <= 0:
+        raise UserError("--sigma y --sigma-dia deben ser >= 0 y --reps > 0")
+    res = simulate(sch, profile, args.sigma, args.reps, args.seed, args.sigma_dia)
     print(json.dumps(res, indent=2, ensure_ascii=False))
+
+
+def cmd_modelo(args) -> None:
+    """Modelo computacional explícito y su correspondencia con el código (Avance 8)."""
+    from .modelo import MODELO, correspondencia
+    inst = _load_instance(args)
+    profile = get_profile(args.traffic)
+    sch = solve(inst, args.alg, profile, time_limit_s=args.time_limit, step=args.step)
+    rep = correspondencia(sch, profile)
+    print(f"MODELO COMPUTACIONAL · {inst.route} · tráfico {profile.name} · solución de {sch.algorithm}")
+    print("\n1. Conjuntos y parámetros")
+    print(f"   I = {{{', '.join(b.id for b in inst.buses[:6])}{', ...' if inst.m > 6 else ''}}}  (m = {inst.m})"
+          f"   J: n = {inst.n} vueltas   jornada [{min_to_hhmm(inst.day_start)}, {min_to_hhmm(inst.day_end)}]")
+    if inst.n <= 20:
+        print(f"   {'j':<10}{'p̄_j':>7}  {'[r_j, d_j]':<15}")
+        for j in sorted(inst.jobs, key=lambda j: (j.r, j.id)):
+            print(f"   {j.id:<10}{j.base:>7.1f}  [{min_to_hhmm(j.r)}, {min_to_hhmm(j.d)}]")
+        for b in inst.buses[:6]:
+            print(f"   almuerzo {b.id}: inicio en [{min_to_hhmm(b.lunch_r)}, {min_to_hhmm(b.lunch_d)}], "
+                  f"λ = {b.lunch_dur:.0f} min")
+    print("\n2. Variables de decisión (valores de la solución)")
+    if inst.n <= 20:
+        print(f"   {'j':<10}{'x_ij=1':<10}{'s_j':>7}{'p_j(s_j)':>10}{'C_j':>7}")
+        for a in sorted(sch.assignments.values(), key=lambda a: (a.bus_id, a.start)):
+            print(f"   {a.job_id:<10}{a.bus_id:<10}{min_to_hhmm(a.start):>7}{a.duration:>10.1f}"
+                  f"{min_to_hhmm(a.end):>7}")
+        for b in inst.buses[:6]:
+            ls_, le_ = sch.lunches[b.id]
+            print(f"   ℓ_{b.id} = {min_to_hhmm(ls_)}  (almuerzo {min_to_hhmm(ls_)}–{min_to_hhmm(le_)})")
+    print(f"   u_j = 1 para: {', '.join(sch.unassigned) if sch.unassigned else 'ninguna (U = 0)'}")
+    print("\n3. Restricciones (fórmula evaluada sobre la solución)")
+    formulas = {c.clave: c for c in MODELO}
+    for r, v in rep["restricciones"].items():
+        c = formulas[r]
+        estado = "OK" if v["violaciones"] == 0 else f"{v['violaciones']} VIOLACIONES"
+        print(f"   {r} {c.simbolo:<44} {v['comprobaciones']:>4} comprob.  {estado}")
+    o = rep["objetivo"]
+    print("\n4. Función objetivo  lex min (U, L_max)")
+    cargas = ", ".join(f"{k}={v:.1f}" for k, v in list(o["cargas_min"].items())[:6])
+    print(f"   L_i: {cargas}{' ...' if inst.m > 6 else ''}")
+    print(f"   U = {o['U']}   L_max = {o['L_max_min']:.1f} min   LB = {o['LB_min']:.1f} min   "
+          f"coincide con el valor que usan los algoritmos: {'sí' if o['coincide_con_schedule_value'] else 'NO'}")
+    print("\n5. Correspondencia modelo → código")
+    for c in MODELO:
+        print(f"   {c.clave:<9}{c.tipo:<12}{c.simbolo:<44} {c.codigo}")
+    print("\n6. Alteraciones de la solución (una restricción por vez)")
+    for a in rep["alteraciones"]:
+        print(f"   {a['restriccion']}: {a['alteracion']:<48} modelo: "
+              f"{'detecta' if a['detectada_por_el_modelo'] else 'NO detecta'}   validador: "
+              f"{'detecta' if a['detectada_por_el_validador'] else 'NO detecta'}")
+    ok = rep["modelo_satisfecho"] and rep["validador_sin_violaciones"] and rep["todas_las_alteraciones_detectadas"]
+    print(f"\nResultado: modelo {'satisfecho' if rep['modelo_satisfecho'] else 'NO satisfecho'} · validador "
+          f"{'sin violaciones' if rep['validador_sin_violaciones'] else 'con violaciones'} · alteraciones "
+          f"detectadas {sum(a['detectada_por_el_modelo'] and a['detectada_por_el_validador'] for a in rep['alteraciones'])}"
+          f"/{len(rep['alteraciones'])} -> {'CORRESPONDENCIA VERIFICADA' if ok else 'REVISAR'}")
+    out = Path(args.out) if args.out else RESULTS / f"modelo_{inst.route}_{profile.name}_{sch.algorithm}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(rep, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("  json ->", _show(out))
+    if not ok:
+        sys.exit(1)
 
 
 def cmd_gui(args) -> None:
@@ -376,7 +457,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     c = sub.add_parser("compare", help="resolver la misma instancia con varios algoritmos")
     source(c)
-    c.add_argument("--algs", default="ls,lpt,lsr,bnb", help="lista separada por comas")
+    c.add_argument("--algs", default="ls,lpt,lsr,lsbl,bnb", help="lista separada por comas")
     c.add_argument("--detail", action="store_true", help="mostrar la asignación de cada algoritmo")
     c.add_argument("--out", help="CSV de resumen (por defecto results/comparacion_<ruta>_<tráfico>.csv)")
     c.set_defaults(func=cmd_compare)
@@ -397,20 +478,28 @@ def build_parser() -> argparse.ArgumentParser:
 
     d = sub.add_parser("demo", help="ejemplo manual")
     d.add_argument("--traffic", default="T2")
-    d.add_argument("--algs", default="ls,lpt,lsr,bnb")
+    d.add_argument("--algs", default="ls,lpt,lsr,lsbl,bnb")
     d.add_argument("--referencia", action="store_true", help=argparse.SUPPRESS)
     d.set_defaults(func=cmd_demo)
 
     a = sub.add_parser("algorithms", help="listar los algoritmos disponibles")
     a.set_defaults(func=cmd_algorithms)
 
-    s = sub.add_parser("simulate", help="robustez por Monte Carlo (prototipo, etapa posterior)")
+    s = sub.add_parser("simulate", help="robustez del plan por Monte Carlo")
     source(s)
     s.add_argument("--alg", choices=list(ALGORITHMS), default="ls")
-    s.add_argument("--sigma", type=float, default=0.10)
+    s.add_argument("--sigma", type=float, default=0.10, help="variación propia de cada vuelta")
+    s.add_argument("--sigma-dia", type=float, default=0.0,
+                   help="variación común de todas las vueltas de un día (correlación)")
     s.add_argument("--reps", type=int, default=200)
     s.add_argument("--seed", type=int, default=2026)
     s.set_defaults(func=cmd_simulate)
+
+    mo = sub.add_parser("modelo", help="modelo computacional y su correspondencia con el código")
+    source(mo)
+    mo.add_argument("--alg", choices=list(ALGORITHMS), default="ls")
+    mo.add_argument("--out", help="JSON de salida (por defecto results/modelo_<ruta>_<tráfico>_<alg>.json)")
+    mo.set_defaults(func=cmd_modelo)
 
     gp = sub.add_parser("gui", help="interfaz gráfica OpenGL + Dear ImGui (requiere: pip install -e \".[gl]\")",
                         add_help=False)

@@ -23,7 +23,7 @@ INSTANCES = ROOT / "data" / "instances"
 RESULTS = ROOT / "results"
 
 FUENTES = ("Ruta real", "Instancia manual (DEMO)", "Fragmento de ruta", "Aleatoria", "Archivo JSON")
-ALGS_INTERFAZ = ("ls", "lpt", "lsr", "bnb", "fb")
+ALGS_INTERFAZ = ("ls", "lpt", "lsr", "lsbl", "bnb", "fb")
 
 
 # ------------------------------------------------------------------ entradas
@@ -120,9 +120,9 @@ def resolver(inst: Instance, trafico: str, algs: list[str], limite_s: float | No
 
 
 def simular(sch: Schedule, perfil: TrafficProfile, sigma: float, replicas: int,
-            semilla: int = 2026) -> dict:
+            semilla: int = 2026, sigma_dia: float = 0.0) -> dict:
     from .simulation import simulate
-    return simulate(sch, perfil, sigma, replicas, semilla)
+    return simulate(sch, perfil, sigma, replicas, semilla, sigma_dia)
 
 
 # -------------------------------------------------------------- para dibujar

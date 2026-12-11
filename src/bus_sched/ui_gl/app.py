@@ -55,7 +55,7 @@ class Estado:
         self.primera, self.cada, self.vueltas, self.buses = 1, 10, 10, 3
         self.archivo = ""
         self.trafico = self.perfiles.index("T1") if "T1" in self.perfiles else 0
-        self.algs = {"ls": True, "lpt": True, "lsr": True, "bnb": False, "fb": False}
+        self.algs = {"ls": True, "lpt": True, "lsr": True, "lsbl": True, "bnb": False, "fb": False}
         self.limite, self.paso = 60.0, 1.0
         self.inst = None
         self.inst_error = ""
@@ -64,7 +64,7 @@ class Estado:
         self.trabajando = False
         self.gantt_a, self.gantt_b = 0, -1
         self.tabla_alg = 0
-        self.sigma, self.replicas = 0.10, 200
+        self.sigma, self.sigma_dia, self.replicas = 0.10, 0.0, 200
         self.simulaciones: dict[str, dict] = {}
         self.sim_alg = 0
         self.mensaje = ""
@@ -134,7 +134,8 @@ class Estado:
 
     def simular(self, alg: str) -> None:
         r = self.resultado
-        self.simulaciones[alg] = sv.simular(r.programas[alg], r.perfil, self.sigma, self.replicas)
+        self.simulaciones[alg] = sv.simular(r.programas[alg], r.perfil, self.sigma, self.replicas,
+                                              sigma_dia=self.sigma_dia)
 
 
 # ------------------------------------------------------------------- paneles
@@ -383,16 +384,18 @@ def pestana_asignaciones(r: sv.Resultado) -> None:
 
 def pestana_robustez(r: sv.Resultado) -> None:
     imgui.push_text_wrap_pos(0)
-    imgui.text_disabled("Ejecuta el plan con tiempos de viaje aleatorios: duración = p_j(s) x e, "
-                        "e ~ LogNormal con media 1. Un bus no sale antes de su hora; si llega tarde, "
-                        "sale tarde (prototipo).")
+    imgui.text_disabled("Ejecuta el plan fijo con tiempos de viaje aleatorios: duración = p_j(s) x e_dia x e_j, "
+                        "factores LogNormal con media 1 (e_dia es común a todas las vueltas del día). "
+                        "Un bus no sale antes de su hora; si llega tarde, sale tarde.")
     imgui.pop_text_wrap_pos()
     algs = list(r.programas)
     nombres = [r.programas[a].algorithm for a in algs]
     imgui.set_next_item_width(160)
     _, ESTADO.sim_alg = imgui.combo("Algoritmo##sim", ESTADO.sim_alg, nombres)
     imgui.set_next_item_width(220)
-    _, ESTADO.sigma = imgui.slider_float("sigma (variabilidad)", ESTADO.sigma, 0.0, 0.5, "%.2f")
+    _, ESTADO.sigma = imgui.slider_float("sigma (por vuelta)", ESTADO.sigma, 0.0, 0.5, "%.2f")
+    imgui.set_next_item_width(220)
+    _, ESTADO.sigma_dia = imgui.slider_float("sigma del día (común)", ESTADO.sigma_dia, 0.0, 0.3, "%.2f")
     imgui.set_next_item_width(220)
     _, ESTADO.replicas = imgui.slider_int("Réplicas", ESTADO.replicas, 20, 1000)
     if imgui.button("Simular"):
@@ -406,6 +409,7 @@ def pestana_robustez(r: sv.Resultado) -> None:
     filas = (("Vueltas fuera de ventana (%)", "vueltas_fuera_ventana_pct"),
              ("Retraso medio de salida (min)", "retraso_medio_min"),
              ("Retraso máximo de salida (min)", "retraso_max_min"),
+             ("Almuerzos fuera de ventana (%)", "almuerzos_fuera_pct"),
              ("Buses con horas extra (%)", "buses_horas_extra_pct"),
              ("L_max realizado (h)", "Lmax_real_h"))
     sims = ESTADO.simulaciones
@@ -427,7 +431,8 @@ def pestana_robustez(r: sv.Resultado) -> None:
                 imgui.text(f"{s[clave + '_p95']:.2f}")
         imgui.end_table()
     s0 = next(iter(sims.values()))
-    imgui.text_disabled(f"sigma = {s0['sigma']:.2f} · {s0['replicas']} réplicas · semilla fija 2026")
+    imgui.text_disabled(f"sigma = {s0['sigma']:.2f} · sigma del día = {s0['sigma_dia']:.2f} · "
+                        f"{s0['replicas']} réplicas · semilla fija {s0['semilla']}")
 
 
 def pestana_instancia(e: Estado) -> None:

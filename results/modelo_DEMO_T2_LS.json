@@ -1,0 +1,125 @@
+{
+  "instancia": "DEMO",
+  "trafico": "T2",
+  "algoritmo": "LS",
+  "restricciones": {
+    "R1": {
+      "comprobaciones": 8,
+      "violaciones": 0,
+      "detalle": []
+    },
+    "R2": {
+      "comprobaciones": 8,
+      "violaciones": 0,
+      "detalle": []
+    },
+    "R3": {
+      "comprobaciones": 8,
+      "violaciones": 0,
+      "detalle": []
+    },
+    "R4": {
+      "comprobaciones": 8,
+      "violaciones": 0,
+      "detalle": []
+    },
+    "R5": {
+      "comprobaciones": 8,
+      "violaciones": 0,
+      "detalle": []
+    },
+    "R6": {
+      "comprobaciones": 3,
+      "violaciones": 0,
+      "detalle": []
+    },
+    "R7": {
+      "comprobaciones": 8,
+      "violaciones": 0,
+      "detalle": []
+    }
+  },
+  "modelo_satisfecho": true,
+  "validador_sin_violaciones": true,
+  "objetivo": {
+    "U": 0,
+    "L_max_min": 329.013,
+    "LB_min": 284.286,
+    "cargas_min": {
+      "DEMO-B1": 329.013,
+      "DEMO-B2": 318.0,
+      "DEMO-B3": 219.0
+    },
+    "coincide_con_schedule_value": true
+  },
+  "alteraciones": [
+    {
+      "restriccion": "R1",
+      "alteracion": "se quita J1 sin marcarla como no atendida",
+      "detectada_por_el_modelo": true,
+      "restricciones_del_modelo_violadas": [
+        "R1"
+      ],
+      "detectada_por_el_validador": true
+    },
+    {
+      "restriccion": "R2",
+      "alteracion": "J1 se asigna a un bus de otra ruta",
+      "detectada_por_el_modelo": true,
+      "restricciones_del_modelo_violadas": [
+        "R2"
+      ],
+      "detectada_por_el_validador": true
+    },
+    {
+      "restriccion": "R3",
+      "alteracion": "J1 sale 10 min después de d_j",
+      "detectada_por_el_modelo": true,
+      "restricciones_del_modelo_violadas": [
+        "R3",
+        "R7"
+      ],
+      "detectada_por_el_validador": true
+    },
+    {
+      "restriccion": "R4",
+      "alteracion": "J1 dura 5 min menos que p_j(s_j)",
+      "detectada_por_el_modelo": true,
+      "restricciones_del_modelo_violadas": [
+        "R4"
+      ],
+      "detectada_por_el_validador": true
+    },
+    {
+      "restriccion": "R5",
+      "alteracion": "J1 sale 30 min antes de la jornada",
+      "detectada_por_el_modelo": true,
+      "restricciones_del_modelo_violadas": [
+        "R3",
+        "R5"
+      ],
+      "detectada_por_el_validador": true
+    },
+    {
+      "restriccion": "R6",
+      "alteracion": "almuerzo de DEMO-B1 60 min después de b_i",
+      "detectada_por_el_modelo": true,
+      "restricciones_del_modelo_violadas": [
+        "R6"
+      ],
+      "detectada_por_el_validador": true
+    },
+    {
+      "restriccion": "R7",
+      "alteracion": "J4 se superpone con J1 en DEMO-B1",
+      "detectada_por_el_modelo": true,
+      "restricciones_del_modelo_violadas": [
+        "R3",
+        "R4",
+        "R7"
+      ],
+      "detectada_por_el_validador": true
+    }
+  ],
+  "todas_las_alteraciones_detectadas": true
+}

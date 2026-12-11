@@ -16,6 +16,7 @@ from ..traffic import TrafficProfile
 from .bnb import MAX_JOBS, InstanceTooLarge, branch_and_bound
 from .greedy import list_scheduling, lpt
 from .reference import MAX_JOBS_REF, brute_force
+from .local_search import local_search, ls_retime_local
 from .retime import ls_retime, retime_schedule
 
 
@@ -45,6 +46,8 @@ ALGORITHMS: dict[str, AlgorithmInfo] = {
                          "Longest Processing Time: orden por duración con tráfico, de mayor a menor"),
     "lsr": AlgorithmInfo("lsr", "LS+R", "heurística", ls_retime, None,
                          "LS + reprogramación óptima de salidas por bus (misma asignación, menor carga)"),
+    "lsbl": AlgorithmInfo("lsbl", "LS+R+BL", "heurística", ls_retime_local, None,
+                          "LS+R + búsqueda local (insertar, expulsar, reubicar, intercambiar vueltas)"),
     "bnb": AlgorithmInfo("bnb", "BnB", "exacto", branch_and_bound, MAX_JOBS,
                          "Ramificación y Poda: óptimo lexicográfico para instancias pequeñas"),
     "fb": AlgorithmInfo("fb", "FB", "referencia", brute_force, MAX_JOBS_REF,
@@ -58,8 +61,9 @@ def solve(inst: Instance, alg: str, profile: TrafficProfile,
           time_limit_s: float | None = None, step: float = 1.0) -> Schedule:
     """Resuelve `inst` con el algoritmo `alg` (clave de ALGORITHMS).
 
-    time_limit_s se aplica a Ramificación y Poda; step (malla de salidas
-    retrasadas, en minutos) a Ramificación y Poda y a la fuerza bruta.
+    time_limit_s se aplica a Ramificación y Poda y a la búsqueda local; step
+    (malla de salidas retrasadas, en minutos) a todos los métodos que
+    reprograman salidas (LS+R, LS+R+BL, Ramificación y Poda, fuerza bruta).
     """
     key = alg.strip().lower()
     if key not in ALGORITHMS:
@@ -75,9 +79,15 @@ def solve(inst: Instance, alg: str, profile: TrafficProfile,
         return brute_force(inst, profile, step=step)
     if key == "lsr":
         return ls_retime(inst, profile, step=step)
+    if key == "lsbl":
+        kw = {"step": step}
+        if time_limit_s is not None:
+            kw["time_limit_s"] = time_limit_s
+        return ls_retime_local(inst, profile, **kw)
     return ALGORITHMS[key].func(inst, profile)
 
 
 __all__ = ["ALGORITHMS", "AlgorithmInfo", "InstanceTooLarge", "solve",
            "list_scheduling", "lpt", "ls_retime", "retime_schedule",
+           "local_search", "ls_retime_local",
            "branch_and_bound", "brute_force"]
