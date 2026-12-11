@@ -17,3 +17,8 @@ bitácoras individuales de aprendizaje están en esta misma carpeta y las comple
 | 2026-11-05 | Avance 7 | Manual técnico y monografía de la Entrega 2 | `docs/manual_tecnico.md`, `docs/entrega2/` | — |
 | 2026-11-17 | Entrega 2 | Monografía con la estructura de la guía (secciones 1 a 14) | `docs/entrega2/` | La numeración no coincidía con la guía → secciones reorganizadas sin cambiar el contenido |
 | 2026-11-17 | Entrega 2 | Interfaz gráfica OpenGL + Dear ImGui sobre una capa de servicio común; 14 pruebas nuevas (348 en total) | `servicio.py`, `ui_gl/app.py`, `tests/test_servicio.py` | La fuente por defecto no trae algunos símbolos → se reemplazan; capturas sin pantalla con `xvfb-run` |
+| 2026-12-10 | Avance 8 | Modelo computacional explícito (`modelo.py`, comando `modelo`) y pruebas de correspondencia | `modelo.py`, `tests/test_modelo.py` | La tabla modelo–código podía desactualizarse → el modelo se declara como datos y una prueba verifica cada referencia |
+| 2026-12-10 | Avance 9 | Búsqueda local LS+R+BL; validación final por categoría (434 pruebas) | `local_search.py`, `validacion_final.py` | Con vueltas cortas la solución inicial no siempre se reconstruye en orden de ventana → respaldo con el orden de la solución y prueba específica |
+| 2026-12-10 | Avance 10 | Experimentos definitivos E4 y E5, piloto con 14 controles; simulación con factor común del día | `config_final.json`, `run_final.py`, `results/FINAL/` | La brecha media de la búsqueda local se calculaba sobre conjuntos distintos → también se informa sobre el conjunto común |
+| 2026-12-10 | Avance 11 | Informe final (guías AG_C06 y AG_C07), manuales y guía de demostración | `docs/final/` | Unificar las dos estructuras de informe |
+

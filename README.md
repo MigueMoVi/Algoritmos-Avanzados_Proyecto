@@ -61,6 +61,22 @@ Estos mecanismos se mantienen como referencia para etapas posteriores y **no for
 - **Manual técnico:** [`docs/manual_tecnico.md`](docs/manual_tecnico.md).
 - **Monografía:** `docs/entrega2/` (LaTeX).
 
+### Entrega final (tercer periodo)
+
+- **Cinco alternativas:** a las anteriores se agrega **LS+R+BL** (`lsbl`): búsqueda local que inserta,
+  expulsa, reubica e intercambia vueltas entre buses y reprograma cada bus con el frente de Pareto.
+  Nunca es peor que LS+R y recupera vueltas que LS no atiende.
+- **Modelo computacional explícito** (`src/bus_sched/modelo.py`): conjuntos, parámetros, variables,
+  restricciones R1–R7 y función objetivo, con su ubicación en el código.
+  `python -m bus_sched modelo --route DEMO --traffic T2 --alg ls` evalúa cada restricción con su fórmula,
+  recalcula el objetivo y comprueba que el modelo y el validador detectan 7 alteraciones de la solución.
+- **Robustez:** simulación Monte Carlo con variación por vuelta y factor común del día
+  (`python -m bus_sched simulate ... --sigma 0.1 --sigma-dia 0.05`).
+- **434 pruebas** en 16 archivos; validación final por categoría: `python experiments/validacion_final.py`.
+- **Experimentos definitivos E4 y E5** (`experiments/config_final.json`):
+  `python experiments/run_final.py --piloto` y `python experiments/run_final.py` → `results/FINAL/`.
+- **Informe final:** `docs/final/` (LaTeX, 15 secciones según las guías AG_C06 y AG_C07).
+
 ### Avances 4 y 5
 
 - **Avance 4 – primer algoritmo:** List Scheduling (y LPT como variante de orden) integrado en el sistema,
@@ -526,13 +542,13 @@ python -m pytest -q
 Resultado esperado (sin el paquete opcional `ortools`):
 
 ```text
-346 passed, 2 skipped
+432 passed, 2 skipped
 ```
 
 Esto significa:
 
 ```text
-346 pruebas aprobadas
+432 pruebas aprobadas
 2 pruebas omitidas: prototipo CP-SAT (requiere ortools) y captura de la interfaz
 gráfica (se activa con BUS_SCHED_GUI=1)
 0 pruebas fallidas
@@ -751,7 +767,7 @@ Debe verificarse que:
 35 rutas
 4733 vueltas
 210 ejecuciones experimentales
-346 passed, 2 skipped
+432 passed, 2 skipped
 ```
 
 Los archivos finales principales deben estar en:
@@ -859,3 +875,21 @@ python -m bus_sched gui --ruta DEMO --captura gantt.png --pestana Gantt   # guar
 * En Linux la ventana necesita OpenGL ≥ 3.3 (`glxinfo | grep "OpenGL version"`). En un servidor
   sin pantalla, las capturas se obtienen con `xvfb-run -a python -m bus_sched gui ... --captura x.png`.
 * Prueba que abre la ventana: `BUS_SCHED_GUI=1 python -m pytest tests/test_servicio.py`.
+
+## 25. Entrega final: modelo, búsqueda local y experimentos definitivos
+
+```bash
+python -m bus_sched compare --route DEMO --traffic T1 --algs ls,lpt,lsr,lsbl,bnb   # cinco alternativas
+python -m bus_sched run --route RTI-01 --alg lsbl --traffic T2 --gantt            # búsqueda local
+python -m bus_sched modelo --route DEMO --traffic T2 --alg ls                     # modelo ↔ código
+python -m bus_sched simulate --route RTI-01 --alg lsbl --traffic T1 --sigma 0.10 --sigma-dia 0.05
+python experiments/run_final.py --piloto        # 14 controles del procedimiento
+python experiments/run_final.py                 # E4 (calidad y costo) y E5 (robustez)
+python experiments/export_latex_final.py        # tablas y figuras del informe final
+python experiments/validacion_final.py          # pruebas por categoría
+cd docs/final && latexmk -pdf main.tex          # informe final
+```
+
+Resultados en `results/FINAL/`: un CSV por familia (`optimo`, `rutas`, `escalabilidad_bl`, `robustez`),
+sus resúmenes, `metadatos.json` (configuración, commit y entorno), `verificacion.json` (controles)
+y las figuras `fig_F_*.png`.

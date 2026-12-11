@@ -1,0 +1,21 @@
+\subsection{Resultados definitivos: E4 y E5}\label{sec:resultados-finales}
+Las tablas de esta subsección se generan con \texttt{experiments/export\_latex\_final.py} a partir de \texttt{results/FINAL/}; la configuración, el commit y el entorno de la ejecución están en \texttt{results/FINAL/metadatos.json}, y los controles automáticos en \texttt{verificacion.json}.
+
+\subsubsection{E4a: búsqueda local frente al óptimo}
+\input{tablas/f_optimo}
+\input{tablas/f_optimo_comun}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figuras/fig_F_optimo.png}
+\caption{E4a: brecha media de $\Lmax$ frente al óptimo sobre el conjunto común (instancias en que las cuatro heurísticas atienden las mismas vueltas que el óptimo).}\label{fig:f-optimo}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{La búsqueda local alcanza el óptimo en el triple de instancias que LS+R con tráfico}: 13 de 46 en T1 y 16 de 46 en T2, frente a 5 de 46 de LS+R; LS y LPT no lo alcanzan en ninguna.
+  \item \textbf{Recupera casi todas las vueltas que LS pierde}: con T1, LS y LS+R dejan sin atender 10 vueltas que el óptimo atiende (en 9 instancias) y LS+R+BL solo 1; con T2, 16 frente a 0; sin tráfico, 7 frente a 2. Sobre las 46 instancias y los tres escenarios hizo 151 movimientos: 97 intercambios, 24 reubicaciones, 26 inserciones con expulsión y 4 inserciones directas.
+  \item \textbf{Sobre el conjunto común} (instancias en que las cuatro heurísticas atienden lo mismo que el óptimo), la brecha media baja de 3.80\,\% (LS+R) a 1.77\,\% en T1 y de 2.59\,\% a 1.57\,\% en T2; la brecha máxima, de 15.49\,\% a 10.11\,\% y de 8.24\,\% a 5.01\,\%. En la tabla~\ref{tab:f-optimo}, la brecha media de LS+R+BL sin tráfico (1.93\,\%) es mayor que la de LS porque se calcula sobre más instancias: las que la búsqueda local recupera entran al promedio con una carga mayor.
+  \item \textbf{Costo}: la mediana de LS+R+BL es de 47\,ms (T1) y 53\,ms (T2) por instancia, frente a 262\,ms y 162\,ms de B\&B, con un máximo de 138\,ms frente a 1.7\,s. B\&B probó el óptimo en todas las instancias y ninguna heurística lo superó.
+\end{itemize}
+
+\input{secciones/11c_resultados_rutas}

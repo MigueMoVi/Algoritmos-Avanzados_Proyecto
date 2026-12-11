@@ -1,0 +1,35 @@
+\subsubsection{Contraste con las mediciones}\label{sec:complejidad-empirica}
+La familia de escalabilidad del experimento E3 (sección~\ref{sec:diseno-exp}) mide tiempo, evaluaciones de $p_j(s)$ y memoria pico de las heurísticas para $n$ entre 50 y 1\,600 con densidad fija ($\delta = 4.4$ vueltas por bus). Si el costo crece como $n^b$, en escala log-log se obtiene una recta de pendiente $b$; la pendiente se ajusta por mínimos cuadrados sobre la mediana de cada tamaño.
+
+\input{tablas/e3_escalabilidad}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_E3_escalabilidad.png}
+\caption{E3, escalabilidad de las heurísticas en escala log-log (mediana de 5 instancias por tamaño).}\label{fig:e3-esc}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{LS y LPT confirman el análisis.} El tiempo crece con pendiente 2.00 y las evaluaciones de $p_j(s)$ con pendiente 2.01, como predice $O(n^2)$ con densidad fija: duplicar $n$ multiplica el costo por cuatro (de 528.5 a 2\,128.4\,ms en LS al pasar de 800 a 1\,600 vueltas). Que el tiempo y el conteo tengan la misma pendiente confirma que la evaluación de $p_j(s)$ es la operación dominante. La memoria crece con pendiente 1.08 (LS) y 1.10 (LPT), cercana al $O(n + m)$ lineal previsto.
+  \item \textbf{LS+R mantiene el orden de LS con una constante mayor.} Su pendiente observada (1.52 en tiempo) es menor que 2 porque, en este rango, domina el término lineal de la reprogramación: con 50 vueltas LS+R tarda 6.5 veces lo que LS, y con 1\,600 vueltas solo 1.18 veces. A medida que $n$ crece, el término cuadrático de LS domina y LS+R tiende al mismo orden, como indica el análisis.
+  \item \textbf{La memoria de LS+R no depende de $n$ de forma regular} (pendiente 0.46 y curva no monótona): su pico lo determina el frente de Pareto del bus que se reprograma en ese momento, no el tamaño total de la instancia. Es coherente con el término $O(|\Phi|\, k_{\max})$, que depende de los buses y no de $n$.
+\end{itemize}
+
+La familia del método exacto mide B\&B con $n \le 12$ y $m \in \{2, 3, 4\}$ (tabla~\ref{tab:e3-exacto} y figura~\ref{fig:e3-exacto}).
+
+\input{tablas/e3_exacto}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{figuras/fig_E3_exacto.png}
+\caption{E3, tiempo y nodos de Ramificación y Poda según $n$ y $m$ (mediana de 3 instancias, escala logarítmica).}\label{fig:e3-exacto}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Crecimiento exponencial.} Con 4 buses, la mediana de nodos pasa de 32 ($n = 4$) a 5\,121 ($n = 12$) y la del tiempo, de 2.3\,ms a 1\,061.8\,ms. Con 2 buses el crecimiento es más lento (de 12 a 627 nodos), como predice la base $(m + 1)$ del peor caso. Todos los óptimos quedaron probados.
+  \item \textbf{La poda es muy efectiva}: con $n = 12$ y $m = 4$, el peor caso tendría $5^{12} \approx 2.4 \times 10^8$ hojas; B\&B exploró como máximo 16\,150 nodos.
+  \item \textbf{La memoria se mantiene acotada} (mediana de 811\,KiB en el caso más grande), coherente con la búsqueda en profundidad, que solo guarda los frentes de la rama actual.
+  \item Con 14 vueltas y 4 buses, el experimento E2 midió hasta 21.1\,s (tabla~\ref{tab:e2c}). Por eso el método exacto se limita a 14 vueltas.
+\end{itemize}
+
+\textbf{Búsqueda local (E4c).} El análisis predice que cada iteración de LS+R+BL cuesta $O(m)$ evaluaciones de bus sin vueltas pendientes y $O(u\,m^2)$ con ellas, y que el número de iteraciones no tiene una cota polinomial útil. Con densidad fija ($m \propto n$), las mediciones de la tabla~\ref{tab:f-esc} dan, entre 50 y 400 vueltas, una pendiente de 1.74 para las iteraciones y de 2.29 para las evaluaciones de bus: cada iteración revisa un vecindario que crece aproximadamente con $m$, y el número de iteraciones crece algo menos que linealmente con $n$. El tiempo crece con pendiente 2.44, más rápido que LS+R (1.51), y con 800 vueltas la búsqueda alcanza el límite de 600\,s. Las pendientes se calculan sin ese tamaño, porque allí el tiempo mide el límite y no el algoritmo. La caché de evaluaciones evita recalcular un bus con el mismo conjunto de vueltas; aun así, las evaluaciones de $p_j(s)$ crecen con pendiente 2.42, igual que el tiempo, lo que confirma que siguen siendo la operación dominante.

@@ -217,13 +217,29 @@ def fam_escalabilidad_bl(c, piloto):
                   bl_evaluaciones_bus_mediana=("bl_evaluaciones_bus",
                                                lambda x: pd.to_numeric(x, errors="coerce").median()))
              .reset_index())
-    pendientes = []
-    for a, g in df.groupby("algoritmo", sort=False):
-        if g.n.nunique() >= 2:
-            pendientes.append({"algoritmo": a, "pendiente_tiempo": E3.fit_slope(g, "tiempo_ms"),
-                               "pendiente_evals_p": E3.fit_slope(g, "evals_p")})
-    pd.DataFrame(pendientes).to_csv(OUT / "pendientes_escalabilidad_bl.csv", index=False, float_format="%.3f")
+    pendientes_escalabilidad(df).to_csv(OUT / "pendientes_escalabilidad_bl.csv", index=False, float_format="%.3f")
     return df, res
+
+
+def pendientes_escalabilidad(df: pd.DataFrame) -> pd.DataFrame:
+    """Pendientes log-log por algoritmo. Los tamaños en que alguna ejecución de la búsqueda local
+    alcanzó el límite de tiempo se excluyen: ahí el tiempo mide el límite, no el algoritmo."""
+    lim = df.bl_limite_alcanzado.astype(str).str.lower().eq("true")
+    cortados = set(df.loc[lim, "n"])
+    filas = []
+    for a, g in df.groupby("algoritmo", sort=False):
+        g = g[~g.n.isin(cortados)]
+        if g.n.nunique() < 2:
+            continue
+        fila = {"algoritmo": a, "n_min": int(g.n.min()), "n_max": int(g.n.max()),
+                "pendiente_tiempo": E3.fit_slope(g, "tiempo_ms"), "pendiente_evals_p": E3.fit_slope(g, "evals_p")}
+        it = pd.to_numeric(g.bl_iteraciones, errors="coerce")
+        if it.notna().all():
+            g = g.assign(bl_iteraciones=it, bl_evaluaciones_bus=pd.to_numeric(g.bl_evaluaciones_bus, errors="coerce"))
+            fila["pendiente_iteraciones"] = E3.fit_slope(g, "bl_iteraciones")
+            fila["pendiente_evaluaciones_bus"] = E3.fit_slope(g, "bl_evaluaciones_bus")
+        filas.append(fila)
+    return pd.DataFrame(filas)
 
 
 # ---------------------------------------------------------------- E5
@@ -317,19 +333,26 @@ def figuras(res: dict) -> None:
                          "axes.spines.right": False, "figure.dpi": 160})
     algs4 = ["LS", "LPT", "LS+R", "LS+R+BL"]
 
-    if "optimo" in res:
-        r = res["optimo"]
+    if "optimo" in res and (OUT / "optimo.csv").exists():
+        d = pd.read_csv(OUT / "optimo.csv")
         fig, ax = plt.subplots(figsize=(6.4, 2.9))
-        traf = list(dict.fromkeys(r.trafico))
+        traf = list(dict.fromkeys(d.trafico))
+        medias, etiquetas = {}, []
+        for t in traf:
+            g = d[d.trafico == t]
+            piv = g.pivot_table(index="instancia", columns="algoritmo", values="vueltas_perdidas")
+            comun = piv[(piv[algs4] == 0).all(axis=1)].index
+            medias[t] = g[g.instancia.isin(comun)].groupby("algoritmo").brecha_vs_optimo_pct.mean()
+            etiquetas.append(f"{t}\n({len(comun)} instancias)")
         w = 0.19
         for k, a in enumerate(algs4):
-            vals = [float(r[(r.trafico == t) & (r.algoritmo == a)].brecha_media_pct.iloc[0]) for t in traf]
+            vals = [float(medias[t][a]) for t in traf]
             xs = [i + (k - 1.5) * w for i in range(len(traf))]
             ax.bar(xs, vals, w * 0.9, color=COLORES[a], label=a)
             for x, v in zip(xs, vals):
                 ax.text(x, v + 0.08, f"{v:.1f}", ha="center", va="bottom", fontsize=6.5, color=INK)
-        ax.set_xticks(range(len(traf)), traf)
-        ax.set_ylabel("Brecha media frente al óptimo (%)")
+        ax.set_xticks(range(len(traf)), etiquetas)
+        ax.set_ylabel("Brecha media frente al óptimo (%)\nconjunto común")
         ax.yaxis.grid(True, color=GRID)
         ax.set_axisbelow(True)
         ax.legend(frameon=False, ncol=4, loc="upper center", bbox_to_anchor=(0.5, 1.16), fontsize=8)
@@ -362,17 +385,29 @@ def figuras(res: dict) -> None:
 
     if "escalabilidad_bl" in res:
         r = res["escalabilidad_bl"]
+        from matplotlib.ticker import FixedLocator, NullFormatter, NullLocator
+        crudo = pd.read_csv(OUT / "escalabilidad_bl.csv")
+        cortados = set(crudo.loc[crudo.bl_limite_alcanzado.astype(str).str.lower().eq("true"), "n"])
         fig, axes = plt.subplots(1, 2, figsize=(6.4, 2.7))
         for a, g in r.groupby("algoritmo", sort=False):
-            axes[0].loglog(g.n, g.tiempo_ms_mediana, "o-", color=COLORES[a], label=a, ms=4, lw=1.5)
-            axes[1].loglog(g.n, g.evals_p_mediana, "o-", color=COLORES[a], label=a, ms=4, lw=1.5)
+            for ax, col in zip(axes, ("tiempo_ms_mediana", "evals_p_mediana")):
+                ax.loglog(g.n, g[col], "o-", color=COLORES[a], label=a, ms=4, lw=1.5)
+                cut = g[g.n.isin(cortados)] if a == "LS+R+BL" else g.iloc[0:0]
+                ax.plot(cut.n, cut[col], "o", ms=8, mfc="white", mec=COLORES[a], mew=1.5, zorder=4,
+                        label="límite de 600 s alcanzado" if (a == "LS+R+BL" and len(cut)) else None)
         axes[0].set_ylabel("Tiempo (ms, mediana)")
         axes[1].set_ylabel("Evaluaciones de $p_j(s)$")
+        ns = sorted(r.n.unique())
         for ax in axes:
             ax.set_xlabel("Vueltas $n$")
+            ax.xaxis.set_major_locator(FixedLocator(ns))
+            ax.xaxis.set_minor_locator(NullLocator())
+            ax.xaxis.set_minor_formatter(NullFormatter())
+            ax.set_xticklabels([str(n) for n in ns])
             ax.grid(True, which="major", color=GRID)
-        axes[0].legend(frameon=False, fontsize=8)
-        fig.tight_layout()
+        h, l = axes[0].get_legend_handles_labels()
+        fig.legend(h, l, frameon=False, fontsize=7.5, ncol=3, loc="upper center")
+        fig.tight_layout(rect=(0, 0, 1, 0.9))
         fig.savefig(OUT / "fig_F_escalabilidad_bl.png", bbox_inches="tight")
         plt.close(fig)
 

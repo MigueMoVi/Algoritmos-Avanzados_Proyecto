@@ -1,0 +1,98 @@
+\section{Estrategia de pruebas}\label{sec:pruebas}
+
+\subsection{Organización de la batería}
+La batería tiene \textbf{434 pruebas automatizadas} en 16 archivos y se ejecuta con \texttt{python -m pytest}. Cada prueba recibe una o más categorías (marcadores de pytest) según su nombre y su archivo, de modo que se puede ejecutar una categoría por separado, por ejemplo \texttt{python -m pytest -m adverso}. Una prueba puede pertenecer a más de una categoría.
+
+\begin{table}[H]
+\centering\small
+\caption{Categorías de la batería de pruebas.}\label{tab:categorias}
+\begin{tabularx}{\textwidth}{L{2.3cm}rY}
+\toprule
+Categoría & Pruebas & Qué cubre \\
+\midrule
+\texttt{basico} & 49 & Casos normales con resultado conocido: ejemplo manual (270, 329.0, 333.2, 322.1, 311.6\,min), métricas, generador, datos del Gantt, satisfacción del modelo con cada alternativa, simulación sin ruido \\
+\texttt{limite} & 19 & Ventana de ancho cero, vuelta que termina a las 22:00, un solo bus, instancia vacía, tamaño máximo de B\&B, límite de tiempo agotado (también en la búsqueda local), variabilidad baja y alta \\
+\texttt{adverso} & 31 & Peor caso clásico de LPT, más vueltas que buses, almuerzo bloqueante, instancias saturadas, soluciones alteradas (cada restricción por separado, también desde el modelo), parámetros inválidos \\
+\texttt{aleatorio} & 195 & Instancias aleatorias con semilla fija: validez, determinismo, LS+R $\le$ LS, óptimo $\le$ LS+R+BL $\le$ LS+R, cota válida, B\&B óptimo, FIFO \\
+\texttt{referencia} & 61 & Comparación con fuerza bruta, B\&B y resultados conocidos (E1) \\
+\texttt{entradas} & 23 & Entradas inválidas: campos, horas, números, ventanas, jornada, identificadores, archivos, perfiles, interfaz gráfica sin su paquete \\
+\texttt{integracion} & 21 & Línea de comandos de punta a punta, procedimiento experimental y capa de servicio de la interfaz gráfica (mismos valores que \texttt{compare}) \\
+\texttt{escala} & 7 & 1\,500 vueltas sintéticas con 220 buses, las 35 rutas reales completas y la búsqueda local en rutas reales \\
+\texttt{unitario} & 28 & Propiedades de un componente: tráfico, datos, restricciones, dominancia, caché de la búsqueda local, referencias del modelo al código \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Archivos de la batería.}\label{tab:archivos-pruebas}
+\begin{tabularx}{\textwidth}{L{4.0cm}rY}
+\toprule
+Archivo & Pruebas & Componente \\
+\midrule
+\texttt{test\_ls\_lpt.py} & 37 & List Scheduling y LPT \\
+\texttt{test\_lsr.py} & 16 & LS+R \\
+\texttt{test\_busqueda\_local.py} & 52 & LS+R+BL: valores, propiedades frente a LS+R y al óptimo, límites, saturación, caché \\
+\texttt{test\_bnb.py} & 58 & Ramificación y Poda, fuerza bruta, frentes y cotas \\
+\texttt{test\_aleatorias.py} & 155 & Propiedades sobre instancias aleatorias reproducibles \\
+\texttt{test\_componentes.py} & 12 & Validador (cada restricción), métricas y generador \\
+\texttt{test\_traffic.py} & 6 & Modelo de tráfico \\
+\texttt{test\_datos.py} & 3 & Excel, regla de vueltas y JSON \\
+\texttt{test\_entradas.py} & 22 & Entradas inválidas \\
+\texttt{test\_cli.py} & 13 & Línea de comandos \\
+\texttt{test\_experimentos.py} & 5 & Medición, firma y controles del piloto \\
+\texttt{test\_escala.py} & 5 & Instancias grandes y rutas reales \\
+\texttt{test\_referencia.py} & 2 & Prototipo opcional CP-SAT y simulación sin ruido \\
+\texttt{test\_modelo.py} & 26 & Modelo computacional: componentes, referencias al código, R1--R7, objetivo y alteraciones \\
+\texttt{test\_simulacion.py} & 8 & Simulación de robustez: plan sin ruido, semillas, métricas, parámetros, factor del día \\
+\texttt{test\_servicio.py} & 14 & Capa de servicio de la interfaz gráfica y comando \texttt{gui} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Pruebas unitarias y de componentes}\label{sec:validador}
+Cada componente tiene pruebas propias. El \textbf{validador} se prueba alterando a propósito una solución correcta de siete formas distintas (vuelta omitida o duplicada, bus de otra ruta, salida fuera de ventana, fin después de las 22:00, duración incoherente con el tráfico, almuerzo ausente, fuera de ventana o corto, y solapamiento) y comprobando que cada alteración se detecta con su mensaje. El \textbf{modelo de tráfico} se prueba contra el cálculo manual (103.67\,min), la propiedad FIFO y la media unitaria de T1. Las \textbf{métricas} se prueban con valores conocidos del ejemplo manual y la cota inferior, con un caso sin tráfico cuyo valor se calcula a mano ($\max(90, 8 \cdot 90/3) = 240$\,min).
+
+\subsection{Pruebas con instancias aleatorias reproducibles}\label{sec:aleatorias}
+\texttt{test\_aleatorias.py} genera instancias con semillas fijas (de 5 a 40 vueltas, 1 a 6 buses, duraciones base con $\pm30$\,\% de variación) y comprueba propiedades que deben cumplirse siempre, sin conocer la solución de antemano:
+\begin{itemize}
+  \item toda solución de LS, LPT y LS+R pasa el validador y conserva todas las vueltas;
+  \item resolver dos veces la misma instancia produce exactamente el mismo programa (determinismo);
+  \item LS+R atiende las mismas vueltas que LS sin aumentar $\Lmax$;
+  \item en 30 instancias de 9 vueltas (10 semillas $\times$ 3 escenarios), LS+R+BL es válida y queda entre el óptimo de B\&B y LS+R en el orden lexicográfico (\texttt{test\_busqueda\_local.py});
+  \item si se atienden todas las vueltas, la cota inferior no supera $\Lmax$;
+  \item en instancias de 8 vueltas, B\&B prueba el óptimo y nunca es peor que las heurísticas; en instancias de 4 vueltas coincide con la fuerza bruta;
+  \item en 2\,000 pares de salidas aleatorias, el tráfico cumple FIFO y la duración mínima exacta no supera ninguna duración observada.
+\end{itemize}
+Como las semillas son fijas, cualquier falla se reproduce exactamente con el mismo comando.
+
+\subsection{Validación con implementaciones de referencia}
+\begin{itemize}
+  \item \textbf{Instancia resuelta a mano} (sección~\ref{sec:manual}): LS 329.0\,min y LPT 333.2\,min coinciden con el cálculo manual y con la hoja del Excel.
+  \item \textbf{Fuerza bruta}: B\&B coincide con ella en todos los casos probados (27 en \texttt{test\_bnb.py}, 12 en \texttt{test\_aleatorias.py} y 90 en el experimento E2); LS y LPT nunca la superan.
+  \item \textbf{Resultados conocidos}: las pruebas de escala comprueban que LS y LS+R dejan sin atender exactamente 155 vueltas en las 35 rutas con T1, el valor del experimento E1.
+\end{itemize}
+
+\subsection{Pruebas de la técnica especializada y del modelo}\label{sec:pruebas-esp}
+\begin{itemize}
+  \item \textbf{Frentes de Pareto y B\&B}: equivalencia con la fuerza bruta, dominancia, poda con la cota, simetría, límite de tamaño y de tiempo (\texttt{test\_bnb.py}).
+  \item \textbf{Búsqueda local}: alcanza el óptimo de la instancia manual en T1 (274.3\,min), nunca empeora a LS+R ni supera al óptimo, mantiene la validez en instancias saturadas, respeta el límite de tiempo (con límite 0 devuelve la solución inicial) y su caché no reevalúa conjuntos repetidos (\texttt{test\_busqueda\_local.py}).
+  \item \textbf{Modelo computacional}: el modelo declara sus 23 componentes; todas sus referencias existen en el código; para las cinco alternativas y los tres escenarios, las fórmulas de R1--R7 se cumplen, el objetivo recalculado coincide con el de los algoritmos y las siete alteraciones son detectadas por la fórmula y por el validador; en instancias aleatorias cada alteración viola la restricción que pretende violar (\texttt{test\_modelo.py}).
+  \item \textbf{Simulación}: sin ruido reproduce exactamente el plan; la misma semilla da el mismo resultado; más variabilidad produce más retrasos; el factor del día aumenta la dispersión de la carga (\texttt{test\_simulacion.py}).
+\end{itemize}
+
+\subsection{Pruebas de integración y de entradas inválidas}
+Las pruebas de integración ejecutan la línea de comandos como lo haría un usuario (\texttt{run}, \texttt{compare}, \texttt{generate}) y comprueban la salida, los archivos producidos y los códigos de salida. Las entradas inválidas deben terminar con código 2 y un mensaje claro, sin trazas internas. \texttt{test\_experimentos.py} comprueba que el procedimiento experimental registra todas las métricas, que la firma de un resultado es reproducible y que los controles del piloto detectan un resultado alterado.
+
+\subsection{Errores encontrados por las pruebas}
+Las pruebas encontraron errores reales que se corrigieron:
+\begin{itemize}
+  \item El validador fallaba con una excepción, en lugar de informar la violación, si una vuelta se asignaba a un bus que no pertenece a la ruta (detectado por \texttt{test\_componentes.py}).
+  \item Una vuelta con un campo vacío (\texttt{null}) se descartaba sin aviso al leer la instancia (detectado por \texttt{test\_entradas.py}).
+  \item Un perfil de tráfico propio no se encontraba si el nombre del archivo tenía minúsculas (detectado por \texttt{test\_entradas.py}).
+\end{itemize}
+Además, al diseñar la búsqueda local se identificó que la solución inicial de un bus no siempre puede reconstruirse en orden de ventana cuando las vueltas son cortas y no se cumple la condición cronológica. Se agregó el orden de la solución inicial como respaldo y una prueba con vueltas de 30\,min que lo cubre (\texttt{test\_aleatorio\_bl\_con\_vueltas\_cortas}).
+
+\subsection{Ejecución}
+\salida{pytest.txt}{Ejecución de toda la batería (sin el paquete opcional \texttt{ortools}).}{sal:pytest}
+Las dos pruebas omitidas son el prototipo opcional CP-SAT, que solo se ejecuta si está instalado \texttt{ortools}, y la prueba que abre la interfaz gráfica y guarda una captura, que se activa con la variable de entorno \texttt{BUS\_SCHED\_GUI=1} para no abrir ventanas en cada ejecución.

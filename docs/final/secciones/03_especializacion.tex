@@ -1,0 +1,90 @@
+\section{Conocimientos y técnicas de la especialización}\label{sec:especializacion}\label{sec:stack}
+
+La línea del grupo es la \textbf{optimización combinatoria de la programación de tareas} (\emph{scheduling}) en máquinas paralelas idénticas. La especialización se manifiesta en tres técnicas que se integran en un mismo sistema.
+
+\subsection{Técnica avanzada central}
+\textbf{Ramificación y Poda con frentes de Pareto para tiempos dependientes de la hora.} Es el componente central: un método exacto para el problema con ventanas, almuerzo y tráfico. Ramifica solo sobre la asignación de vueltas a buses y resuelve las horas de salida de cada bus con un \emph{frente de Pareto} de estados (fin, carga, almuerzo), una técnica de programación dinámica con dominancia (sección~\ref{sec:bnb}). Sus fundamentos son tres: la \textbf{propiedad FIFO} del modelo de tráfico por franjas (Ichoua et al., 2003), que permite descartar salidas dominadas; la \textbf{condición de orden cronológico} (proposición de la sección~\ref{sec:bnb}), que permite ramificar recorriendo las vueltas en orden de ventana; y una \textbf{cota inferior} válida para la poda (Brucker, 2007).
+
+\textbf{Técnicas que la complementan.} El mismo frente de Pareto se reutiliza en dos mejoras heurísticas para las rutas completas: \textbf{LS+R}, que reprograma de forma óptima las salidas de la asignación de LS, y \textbf{LS+R+BL}, una \textbf{búsqueda local} que cambia la asignación (Aarts y Lenstra, 1997). La \textbf{simulación Monte Carlo} evalúa la robustez de los planes frente a la variación de los tiempos de viaje (Law, 2015).
+
+\subsubsection*{Requisitos de la técnica}
+\begin{itemize}
+  \item Tiempos de viaje con la propiedad FIFO (se cumple en el modelo por franjas y se prueba con 2\,000 pares).
+  \item Orden cronológico de las vueltas de un bus: $r_b + p^{\min}_b > d_a$ para $r_a \le r_b$. Se comprueba en cada instancia y se cumple en las 35 rutas con T0, T1 y T2.
+  \item Salidas en una malla (1\,min por defecto): el óptimo es exacto en esa resolución, la misma de las horas HH:MM de las instancias.
+  \item Instancias pequeñas para el método exacto (hasta 14 vueltas), porque su peor caso es exponencial.
+\end{itemize}
+
+\subsection{Herramientas, bibliotecas y metodologías especializadas}
+Para cada necesidad técnica se compararon al menos dos alternativas con cinco criterios: \textbf{pertinencia} para el problema, \textbf{reproducibilidad} (instalación libre y sin configuración oculta), \textbf{integración} con el resto del sistema, \textbf{curva de aprendizaje} y \textbf{verificabilidad} (si sus resultados pueden comprobarse con pruebas).
+
+\begin{table}[H]
+\centering\small
+\caption{Matriz de comparación y decisión tecnológica.}\label{tab:stack}
+\begin{tabularx}{\textwidth}{L{2.6cm}L{3.4cm}L{2.6cm}Y}
+\toprule
+Necesidad & Alternativas consideradas & Selección & Justificación \\
+\midrule
+Lenguaje & Python 3, C++, Java & Python 3 & Lenguaje de referencia del curso; las heurísticas resuelven una ruta en milisegundos, así que la velocidad de C++ no cambia las conclusiones y sí aumenta el costo de desarrollo. \\
+Método exacto & Ramificación y Poda propia, CP-SAT (OR-Tools), programación lineal entera & B\&B propio; CP-SAT como prototipo opcional & B\&B no requiere dependencias y permite controlar cotas y dominancia; CP-SAT obliga a redondear $p_j(s)$ a minutos enteros y no está instalado en todos los equipos del grupo. \\
+Estructura de la línea de tiempo & Lista ordenada con \texttt{bisect}, árbol de intervalos & Lista ordenada & Cada bus hace a lo sumo unas seis vueltas: el costo lineal es despreciable y el código es más fácil de verificar. \\
+Pruebas & pytest, unittest & pytest & Parametrización, marcadores por categoría y mensajes claros; \texttt{unittest} exige más código repetitivo. \\
+Medición & \texttt{time}, \texttt{perf\_counter}, \texttt{timeit}; \texttt{tracemalloc}, \texttt{psutil} & \texttt{perf\_counter} y \texttt{tracemalloc} & Biblioteca estándar: sin dependencias y con medición de memoria por asignación de Python. \\
+Datos y resultados & CSV/JSON, base de datos & CSV/JSON + Excel & Formatos abiertos y legibles; el Excel permite verificar cálculos con fórmulas. \\
+Análisis y gráficos & pandas + matplotlib, hojas de cálculo & pandas + matplotlib & Figuras generadas por script, reproducibles a partir de los CSV. \\
+Documentación & \LaTeX, Word & \LaTeX + Markdown & Tablas y figuras se regeneran desde el programa; el manual técnico en Markdown se lee en GitHub. \\
+Control de versiones & Git/GitHub, carpetas compartidas & Git/GitHub & Historial verificable de cambios y contribuciones. \\
+Interfaz gráfica & Streamlit (web local), Tkinter, OpenGL + Dear ImGui & OpenGL + Dear ImGui (\texttt{imgui-bundle}) & Ventana nativa en Linux y Windows con Gantt interactivo; el grupo ya usaba OpenGL; paquete precompilado, sin compilar. Opcional: el núcleo no depende de ella. \\
+Simulación & Simulación por eventos (SimPy), Monte Carlo propio & Monte Carlo propio & El plan fijo se ejecuta bus por bus; no hay recursos compartidos que exijan una simulación por eventos. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Criterios de selección y pertinencia}
+\begin{itemize}
+  \item \textbf{B\&B propio frente a CP-SAT.} CP-SAT (OR-Tools) obliga a discretizar $p_j(s)$ y a modelar el almuerzo como intervalos opcionales; su prototipo se conserva como referencia opcional. El B\&B propio permite usar el frente de Pareto, la propiedad FIFO y la cota del problema, y no agrega dependencias.
+  \item \textbf{Búsqueda local frente a metaheurísticas poblacionales.} Una búsqueda local con aceptación estricta es determinista, termina, se puede demostrar que no empeora a LS+R y reutiliza la evaluación exacta de cada bus. Los algoritmos genéticos o el recocido simulado introducen aleatoriedad y parámetros que dificultan la reproducibilidad y la comparación con el óptimo.
+  \item \textbf{Monte Carlo propio frente a simulación por eventos.} El plan se ejecuta bus por bus sin recursos compartidos, así que basta propagar retrasos en cada bus; el simulador propio es reproducible con semilla y se prueba con el caso sin ruido.
+\end{itemize}
+
+\subsection{Integración en la solución}
+Las técnicas comparten estructuras y punto de entrada (figura~\ref{fig:integracion}): \texttt{BusFront} se implementa una vez en \texttt{bnb.py} y lo usan B\&B, LS+R y LS+R+BL; LS y LPT aportan la cota superior inicial de B\&B y la solución inicial de las mejoras; todas se ejecutan con \texttt{solve} y pasan por el mismo validador, las mismas métricas y el mismo comando \texttt{compare}, que además verifica las relaciones entre ellas (por ejemplo, que LS+R+BL no es peor que LS+R y que ningún método supera al óptimo). La simulación recibe cualquier programa producido por \texttt{solve}.
+
+\subsubsection{Procedimiento de aprendizaje e integración}
+Cada herramienta se incorporó con el mismo procedimiento: (1) prueba aislada con un ejemplo mínimo; (2) integración en un módulo del paquete; (3) prueba automatizada que fija el comportamiento esperado; (4) documentación del comando o de la función en el manual técnico. Por ejemplo, \texttt{tracemalloc} y el contador de evaluaciones de $p_j(s)$ se integraron en \texttt{experiments/run\_e3.py} y se cubrieron con pruebas que comprueban que cada medición registra la memoria pico, el número de evaluaciones y una firma reproducible del resultado (\texttt{tests/test\_experimentos.py}).
+
+\subsubsection{Dificultades de adopción y soluciones}
+\begin{table}[H]
+\centering\small
+\caption{Dificultades encontradas al adoptar las herramientas.}\label{tab:dificultades-stack}
+\begin{tabularx}{\textwidth}{L{3.0cm}YY}
+\toprule
+Herramienta & Dificultad & Solución \\
+\midrule
+Paquete Python & El nombre inicial del paquete causaba conflictos de importación & Se renombró a \texttt{bus\_sched} y se instala en modo editable (\texttt{pip install -e .}) \\
+PowerShell & La activación del entorno virtual fallaba por la política de ejecución & \texttt{Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass} (documentado en el manual) \\
+OR-Tools & No está disponible en todos los equipos & El prototipo CP-SAT es opcional; su prueba se omite automáticamente sin \texttt{ortools} \\
+\texttt{tracemalloc} & Medir memoria hace más lenta la ejecución y alteraría el tiempo & El tiempo se mide en repeticiones sin \texttt{tracemalloc}; la memoria, en una ejecución aparte \\
+pytest & Con cientos de pruebas era difícil ejecutar solo una categoría & Marcadores asignados automáticamente según el nombre de cada prueba (\texttt{conftest.py}) \\
+imgui-bundle & Sin paquete precompilado para Python 3.10 ni de 32 bits; la fuente por defecto no trae algunos símbolos & Python 3.11 o superior de 64 bits; los símbolos se reemplazan; capturas sin pantalla con \texttt{xvfb-run} \\
+\LaTeX & Listados con caracteres en español y salidas de consola & Tabla de sustitución de caracteres en \texttt{listings} y salidas guardadas como archivos de texto \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\subsection{Limitaciones y condiciones de aplicación}
+\begin{table}[H]
+\centering\small
+\caption{Condiciones de aplicación de cada técnica.}\label{tab:condiciones}
+\begin{tabularx}{\textwidth}{L{2.4cm}YY}
+\toprule
+Técnica & Conviene cuando & Limitación \\
+\midrule
+B\&B con frentes & Instancias de hasta 12--14 vueltas; validar heurísticas; fragmentos de rutas & Exponencial en $n$; óptimo exacto en la malla de salidas y bajo el orden cronológico \\
+LS+R & Rutas completas con tráfico, cuando no se puede cambiar la asignación & No recupera vueltas ni cambia buses \\
+LS+R+BL & Rutas completas cuando se dispone de segundos de cómputo & Óptimo local; su tiempo depende del vecindario y se acota con un límite \\
+Monte Carlo & Comparar la robustez de planes fijos & Ruido independiente por vuelta más un factor común del día; no reprograma ante retrasos \\
+\bottomrule
+\end{tabularx}
+\end{table}

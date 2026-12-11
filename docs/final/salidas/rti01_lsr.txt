@@ -1,0 +1,6 @@
+$ python -m bus_sched run --route RTI-01 --alg lsr --traffic T1
+RTI-01 (E.T. SAYLLA S.A.) · 35 buses · 103 vueltas · algoritmo LS+R · tráfico T1
+  L_max = 7.649 h | L_min = 5.091 h | desbalance = 2.558 h | cota inf. = 7.063 h | gap = 8.3 %
+  asignados = 103/103 | utilización = 51.3 % | sobrecosto tráfico = -1.7 % | tiempo = 66.7 ms
+  VALIDACIÓN: OK (0 violaciones)
+  asignaciones -> results/RTI-01_LS+R_T1.csv

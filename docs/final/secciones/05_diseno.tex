@@ -1,0 +1,306 @@
+\section{Diseño algorítmico}\label{sec:diseno}
+
+El sistema implementa cinco alternativas de solución y una implementación de referencia. Todas reciben la misma instancia y el mismo perfil de tráfico y devuelven un programa con el mismo formato.
+
+\begin{table}[H]
+\centering\small
+\caption{Alternativas de solución implementadas.}\label{tab:alternativas}
+\begin{tabularx}{\textwidth}{L{2.4cm}L{1.9cm}YL{2.6cm}}
+\toprule
+Alternativa & Tipo & Idea & Uso \\
+\midrule
+List Scheduling (LS) & Heurística & Vueltas en orden de ventana; cada una al bus factible de menor carga, con la salida más temprana & Rutas completas \\
+LPT & Heurística & Igual que LS, pero ordena las vueltas por duración con tráfico, de mayor a menor & Comparación con LS \\
+LS+R & Heurística (mejora) & Conserva la asignación de LS y reprograma de forma óptima las horas de salida de cada bus & Rutas completas \\
+LS+R+BL & Heurística (mejora) & Parte de LS+R y cambia la asignación con búsqueda local: inserta, expulsa, reubica e intercambia vueltas; cada bus se reprograma con el frente de Pareto & Rutas completas \\
+Ramificación y Poda (B\&B) & Exacto & Explora todas las asignaciones con cotas y dominancia; resuelve las salidas con un frente de Pareto por bus & Instancias de hasta 14 vueltas \\
+Fuerza bruta (FB) & Referencia & Enumera todas las soluciones sin poda & Verificación (hasta 6 vueltas) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{List Scheduling y LPT}\label{sec:ls}
+LS y LPT comparten un esquema de lista con inserción en huecos. Se recorre una lista de vueltas en el orden propio de cada estrategia. Para cada vuelta se busca, en cada bus de la ruta, la salida factible más temprana que respete la ventana, la jornada y el almuerzo, y se elige el bus de menor carga acumulada (desempate: salida más temprana, luego índice de bus). Si ningún bus puede atender la vuelta, esta queda registrada como no atendida.
+
+En LPT, la duración que define el orden se evalúa en la salida nominal de cada vuelta. Con tráfico, la vuelta ``más larga'' es la que cae en hora punta; sin tráfico, todas las vueltas de una ruta duran lo mismo y el orden de LPT se desempata por $r_j$, que es el orden de LS.
+
+\begin{algorithm}[H]
+\caption{Tiempo de viaje $p_j(s)$}\label{alg:tiempo}
+\begin{algorithmic}[1]
+\Function{TiempoViaje}{$s, \pbar$, franjas, $f_{\text{fuera}}$}
+  \State $\mathit{restante} \gets \pbar$;\; $t \gets s$
+  \ForAll{franja $(\tau_{\text{ini}}, \tau_{\text{fin}}, f)$ en orden, con $\tau_{\text{fin}} > s$}
+    \If{$t < \tau_{\text{ini}}$} \Comment{tramo sin franja definida}
+      \State $\mathit{cap} \gets (\tau_{\text{ini}} - t)/f_{\text{fuera}}$
+      \If{$\mathit{cap} \ge \mathit{restante}$} \Return $t + \mathit{restante}\cdot f_{\text{fuera}} - s$ \EndIf
+      \State $\mathit{restante} \gets \mathit{restante} - \mathit{cap}$;\; $t \gets \tau_{\text{ini}}$
+    \EndIf
+    \State $\mathit{cap} \gets (\tau_{\text{fin}} - t)/f$ \Comment{minutos base que caben en la franja}
+    \If{$\mathit{cap} \ge \mathit{restante}$} \Return $t + \mathit{restante}\cdot f - s$ \EndIf
+    \State $\mathit{restante} \gets \mathit{restante} - \mathit{cap}$;\; $t \gets \tau_{\text{fin}}$
+  \EndFor
+  \State \Return $t + \mathit{restante}\cdot f_{\text{fuera}} - s$ \Comment{después de la última franja}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{Salida factible más temprana en un bus}\label{alg:hueco}
+\begin{algorithmic}[1]
+\Function{BuscarHueco}{bus, $j$, $p$}
+  \ForAll{hueco libre $[g_0, g_1]$ del bus, en orden cronológico}
+    \State $s_0 \gets \max(r_j, g_0)$
+    \If{$s_0 > d_j$} \Return \textsc{ninguno} \EndIf
+    \State $\mathit{cand} \gets [\,s_0\,]$
+    \If{$\max(g_0, a_{\text{bus}}) \le b_{\text{bus}}$} \Comment{el almuerzo podría ir en este hueco}
+      \State agregar $\max(s_0,\ \max(g_0, a_{\text{bus}}) + 120)$ a $\mathit{cand}$
+    \EndIf
+    \ForAll{$s \in \mathit{cand}$}
+      \If{$s > d_j$ \textbf{o} $s + p(s) > g_1$} \Break \Comment{FIFO: más tarde tampoco cabe} \EndIf
+      \If{el almuerzo aún cabe con $[s, s + p(s))$ ocupado} \Return $(s,\ s + p(s))$ \EndIf
+    \EndFor
+  \EndFor
+  \State \Return \textsc{ninguno}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{List Scheduling y LPT}\label{alg:greedy}
+\begin{algorithmic}[1]
+\Function{Greedy}{instancia, orden, perfil}
+  \ForAll{bus $i$} \State $L_i \gets 0$;\; \textit{línea}$_i \gets \emptyset$ \EndFor
+  \ForAll{vuelta $j$ en orden}
+    \State $p \gets (t \mapsto \textsc{TiempoViaje}(t, \pbar_j, \text{perfil}))$
+    \State $\mathit{mejor} \gets$ \textsc{ninguno}
+    \ForAll{bus $i$ de la ruta}
+      \State $h \gets \textsc{BuscarHueco}(i, j, p)$
+      \If{$h \ne$ \textsc{ninguno} \textbf{y} $(L_i, h.\mathit{inicio}, i) < \mathit{clave}(\mathit{mejor})$} \State $\mathit{mejor} \gets (i, h)$ \EndIf
+    \EndFor
+    \If{$\mathit{mejor} =$ \textsc{ninguno}} \State marcar $j$ como \texttt{NO\_ASIGNADO}
+    \Else \State insertar $j$ en \textit{línea}$_i$;\; $L_i \gets L_i + (h.\mathit{fin} - h.\mathit{inicio})$
+    \EndIf
+  \EndFor
+  \ForAll{bus $i$} \State ubicar el almuerzo en su inicio factible más temprano \EndFor
+\EndFunction
+\Statex
+\State \textsc{LS}: \textsc{Greedy} con las vueltas ordenadas por $(r_j,\ \text{nominal}_j,\ \text{id}_j)$
+\State \textsc{LPT}: \textsc{Greedy} con las vueltas ordenadas por $(-\textsc{TiempoViaje}(\text{nominal}_j, \pbar_j),\ r_j,\ \text{id}_j)$
+\end{algorithmic}
+\end{algorithm}
+
+
+\subsection{LS+R: reprogramación óptima de salidas}\label{sec:lsr}
+\textbf{Motivación.} El experimento E2 mostró que, con tráfico, LS nunca alcanza el óptimo en instancias pequeñas, sobre todo porque siempre sale lo antes posible (sección~\ref{sec:e2}). Se probó primero una variante que, al asignar cada vuelta, elegía la salida más corta de la ventana: en instancias pequeñas reducía la brecha, pero en las rutas completas dejaba \emph{más} vueltas sin atender, porque retrasar una vuelta bloquea las siguientes del mismo bus. Como el primer criterio del objetivo es atender vueltas, esa variante se descartó.
+
+\textbf{Idea.} LS+R separa las dos decisiones: primero LS decide \emph{qué} vueltas hace cada bus y en qué orden; después, para cada bus por separado, se calculan de forma exacta las horas de salida que minimizan su carga, con el mismo frente de Pareto que usa Ramificación y Poda (Algoritmo~\ref{alg:frente}). La asignación no cambia, así que se atienden exactamente las mismas vueltas.
+
+\begin{algorithm}[H]
+\caption{LS+R}\label{alg:lsr}
+\begin{algorithmic}[1]
+\Function{LSR}{instancia, perfil}
+  \State $S \gets \textsc{LS}(\text{instancia}, \text{perfil})$
+  \ForAll{bus $i$}
+    \State $\mathit{sec} \gets$ vueltas de $i$ en $S$, ordenadas por salida
+    \State $F \gets \{(\text{06:00},\ 0,\ \text{pendiente})\}$
+    \ForAll{vuelta $j$ de $\mathit{sec}$}
+      \State $F \gets \Call{ExpandirFrente}{F, j}$ \Comment{Algoritmo~\ref{alg:frente}}
+    \EndFor
+    \If{$F = \emptyset$} \State conservar las salidas de LS para el bus $i$
+    \Else
+      \State $\sigma^* \gets$ estado de $F$ con menor carga (empate: menor fin);\; fijar las salidas de $i$ según $\sigma^*$
+    \EndIf
+  \EndFor
+  \State ubicar el almuerzo de cada bus en su inicio factible más temprano
+  \State \Return el programa reprogramado (mismas vueltas no atendidas que $S$)
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Propiedad.} Para cada bus $i$, $L_i(\text{LS+R}) \le L_i(\text{LS})$ y, por lo tanto, $\Lmax(\text{LS+R}) \le \Lmax(\text{LS})$ con el mismo número de vueltas atendidas.
+
+\emph{Justificación.} Las salidas que eligió LS forman uno de los programas posibles de la secuencia del bus $i$. Por inducción sobre la secuencia, el frente contiene siempre un estado que termina antes o igual y con carga menor o igual que el estado que produce LS (la salida más temprana desde un estado no peor es una de las candidatas, y la dominancia solo descarta estados superados en ambos criterios). Al final, el estado de menor carga del frente no supera la carga de LS. $\square$
+
+La propiedad se comprueba en cada ejecución de \texttt{compare} y en pruebas automatizadas sobre 20 instancias aleatorias con semilla en los tres escenarios (60 casos) y sobre las 35 rutas reales (sección~\ref{sec:pruebas}).
+
+\subsection{LS+R+BL: búsqueda local sobre la asignación}\label{sec:bl}
+\textbf{Motivación.} LS+R conserva la asignación de LS, de modo que la brecha que le queda frente al óptimo y las vueltas que LS no logra atender provienen de esa asignación (sección~\ref{sec:e2}). La búsqueda local (Aarts y Lenstra, 1997; Hoos y Stützle, 2004) revisa la asignación con movimientos pequeños que la heurística de lista no considera, porque esta decide cada vuelta una sola vez.
+
+\textbf{Separación de decisiones.} La búsqueda local decide \emph{qué} vueltas hace cada bus; el frente de Pareto (Algoritmo~\ref{alg:frente}) decide \emph{cuándo} sale cada una. Cada vez que cambia el conjunto de un bus, su programa se recalcula de forma óptima recorriendo sus vueltas en orden de ventana, la misma condición cronológica de B\&B (sección~\ref{sec:bnb}). La evaluación de un bus se guarda en una caché indexada por (bus, conjunto de vueltas), porque los mismos conjuntos se vuelven a probar muchas veces.
+
+\textbf{Vecindario.} Sea $c$ un bus con carga $L_c = \Lmax$ (bus crítico) y $\mathcal{U}$ el conjunto de vueltas no atendidas.
+\begin{itemize}
+  \item \textbf{Insertar:} una vuelta $j \in \mathcal{U}$ entra a algún bus.
+  \item \textbf{Insertar con expulsión:} $j \in \mathcal{U}$ entra al bus $i$, del que sale una vuelta $k$ que pasa a otro bus $i'$ (cadena de longitud 2).
+  \item \textbf{Reubicar:} una vuelta del bus crítico pasa a otro bus.
+  \item \textbf{Intercambiar:} una vuelta del bus crítico se intercambia con una de otro bus, siempre que el bus crítico quede con menos carga.
+\end{itemize}
+
+\textbf{Criterio de aceptación.} Se acepta el primer movimiento factible que mejora estrictamente la clave
+\[
+\kappa(S) = \Bigl(U,\ \Lmax,\ \textstyle\sum_i L_i^2\Bigr)
+\]
+en orden lexicográfico. Los dos primeros componentes son la función objetivo; el tercero desempata entre soluciones con el mismo $\Lmax$ y reparte la carga, lo que permite salir de mesetas en las que varios buses comparten la carga máxima.
+
+\begin{algorithm}[H]
+\caption{LS+R+BL}\label{alg:bl}
+\begin{algorithmic}[1]
+\Function{BusquedaLocal}{instancia, perfil, $T_{\max}$}
+  \State $S \gets \textsc{LSR}(\text{instancia}, \text{perfil})$;\; $A_i \gets$ vueltas del bus $i$ en $S$;\; $\mathcal{U} \gets$ no atendidas
+  \Repeat
+    \State $\mathit{mejoro} \gets$ \textbf{falso}
+    \ForAll{movimiento $\mu$ en el orden: insertar, insertar con expulsión, reubicar, intercambiar}
+      \State $A' \gets$ conjuntos de los buses que cambia $\mu$
+      \State $(L'_i, \text{programa}'_i) \gets \Call{ProgramaOptimo}{i, A'_i}$ para cada bus cambiado \Comment{frente de Pareto, con caché}
+      \If{todos los buses cambiados son factibles \textbf{y} $\kappa(S') < \kappa(S)$}
+        \State $S \gets S'$;\; $\mathit{mejoro} \gets$ \textbf{verdadero};\; \textbf{salir del} \textbf{para}
+      \EndIf
+    \EndFor
+  \Until{\textbf{no} $\mathit{mejoro}$ \textbf{o} se agotó $T_{\max}$}
+  \State ubicar el almuerzo de cada bus;\; \Return $S$
+\EndFunction
+\Statex
+\Function{ProgramaOptimo}{$i$, $A$}
+  \State $F \gets \{(\text{06:00},\ 0,\ \text{pendiente})\}$
+  \ForAll{$j \in A$ en orden de $(r_j, d_j)$} \State $F \gets \Call{ExpandirFrente}{F, j}$;\; \textbf{si} $F = \emptyset$ \Return \textsc{infactible} \EndFor
+  \State \Return el estado de $F$ con menor carga y su programa
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Propiedades.}
+\begin{enumerate}
+  \item \emph{Nunca empeora a LS+R.} La búsqueda parte de LS+R y solo acepta movimientos con $\kappa$ estrictamente menor. Como $\kappa$ empieza por $(U, \Lmax)$, el resultado atiende al menos las mismas vueltas que LS+R y, si atiende las mismas, su $\Lmax$ no es mayor. Por la propiedad de LS+R, tampoco es peor que LS.
+  \item \emph{Factibilidad.} Todo programa que se acepta proviene de un frente de Pareto, cuyos estados respetan ventana, jornada, almuerzo y no solapamiento (invariante I5). El validador lo comprueba de nuevo en cada ejecución.
+  \item \emph{Terminación.} Cada movimiento aceptado reduce estrictamente $\kappa$, y hay finitas asignaciones, así que la búsqueda no puede ciclar. En la práctica se acota además con un límite de tiempo $T_{\max}$ (20\,s por defecto, 60\,s en los experimentos), y el resultado informa si se alcanzó.
+  \item \emph{No garantiza el óptimo.} Es un óptimo local respecto del vecindario: puede requerir cambios de más de dos buses a la vez. Por eso se compara con B\&B en instancias pequeñas (sección~\ref{sec:resultados}).
+\end{enumerate}
+
+\subsection{Ramificación y Poda}\label{sec:bnb}
+\textbf{Por qué un método exacto.} LS es rápido, pero toma decisiones definitivas. Un método exacto da el valor óptimo de instancias pequeñas, mide cuánto se alejan de él las heurísticas y sirve de referencia para validar cualquier mejora, como LS+R.
+
+\subsubsection{Espacio de búsqueda}
+B\&B ramifica sobre la \textbf{asignación}: recorre las vueltas en orden de ventana $(r_j, \text{nominal}_j, \text{id}_j)$ y envía cada una a un bus de la ruta o la deja sin atender. La \textbf{hora de salida} no se ramifica. Cada bus guarda un \emph{frente de Pareto} de estados parciales
+\[
+\sigma = (\text{fin de la última vuelta},\ \text{carga acumulada},\ \text{almuerzo tomado o pendiente}),
+\]
+que resume todas las formas no dominadas de programar en ese bus las vueltas que se le asignaron. Agregar una vuelta a un bus expande su frente (Algoritmo~\ref{alg:frente}). Desde cada estado se prueba salir lo antes posible, tomar antes el almuerzo y salir después, y retrasar la salida minuto a minuto dentro de la ventana mientras eso acorte el viaje.
+
+\subsubsection{Reglas de dominancia y poda}
+\begin{itemize}
+  \item \textbf{Salidas dominadas.} Una salida más tardía y no más corta termina después (propiedad FIFO) y suma más carga; se descarta.
+  \item \textbf{Estados dominados.} El estado $\sigma$ domina a $\sigma'$ si termina antes o igual, tiene carga menor o igual y ya tomó el almuerzo (o $\sigma'$ tampoco lo tomó). Un almuerzo pendiente es una obligación futura, por eso un estado pendiente no domina a uno con almuerzo tomado.
+  \item \textbf{Almuerzo.} Si se toma antes de una vuelta, se ubica en su inicio factible más temprano: hacerlo más tarde solo retrasa al bus.
+  \item \textbf{Cota superior inicial:} la mejor solución entre LS y LPT. Así se reutiliza la primera alternativa.
+  \item \textbf{Cota inferior:} con $C_i$ la menor carga del frente del bus $i$ y $p^{\min}_j$ la duración mínima exacta de la vuelta $j$ dentro de su ventana,
+  \begin{equation}
+    LB = \max\Big(\max_i C_i,\ \frac{\sum_i C_i + \sum_{j \text{ pendiente}} p^{\min}_j}{m}\Big).
+  \end{equation}
+  Un nodo se poda si $(U, LB)$ no mejora lexicográficamente a la mejor solución conocida $(U^*, L^*)$.
+  \item \textbf{Simetría:} entre buses con el mismo frente y la misma ventana de almuerzo (por ejemplo, buses todavía vacíos del mismo turno) solo se prueba el primero.
+\end{itemize}
+$p^{\min}_j$ se calcula de forma exacta. $p_j(s)$ es lineal por tramos y sus quiebres ocurren cuando la salida o la llegada coinciden con un borde de franja; la llegada que coincide con un borde se obtiene por bisección (\texttt{TrafficProfile.min\_travel\_time\_exact}).
+
+\subsubsection{Exactitud}
+\textbf{Proposición (orden cronológico por bus).} Si para todo par de vueltas $a, b$ con $r_a \le r_b$ se cumple $r_b + p^{\min}_b > d_a$, entonces en cualquier programa factible las vueltas de un mismo bus aparecen en orden de $r_j$.
+
+\emph{Demostración.} Si $b$ fuera antes que $a$ en el mismo bus, $b$ terminaría antes de que salga $a$: $s_b + p_b(s_b) \le s_a \le d_a$. Como $s_b \ge r_b$ y $p_b(s_b) \ge p^{\min}_b$, se tendría $r_b + p^{\min}_b \le d_a$, lo que contradice la hipótesis. $\square$
+
+La condición vale porque las vueltas duran más de lo que mide una ventana. Se comprueba para cada instancia (\texttt{chronological\_order\_safe}) y se cumple en las 35 rutas del proyecto con T0, T1 y T2. Con ella, y con las reglas de dominancia anteriores, el B\&B devuelve el \textbf{óptimo lexicográfico} (máximo de vueltas atendidas y, entre ellas, mínimo $\Lmax$) en el modelo con salidas en minutos enteros más la salida más temprana exacta. Esta discretización de 1\,minuto es la misma resolución de las horas HH:MM de las instancias. Si una instancia no cumple la condición, el programa lo avisa y el resultado se informa como óptimo solo entre programas cronológicos.
+
+\subsubsection{Pseudocódigo de Ramificación y Poda}
+\begin{algorithm}[H]
+\caption{Ramificación y Poda}\label{alg:bnb}
+\begin{algorithmic}[1]
+\Function{RyP}{instancia, perfil}
+  \State ordenar las vueltas por $(r_j, \text{nominal}_j, \text{id}_j)$;\; $p^{\min}_j \gets$ duración mínima exacta
+  \State $\mathit{suf}_k \gets \sum_{j \ge k} p^{\min}_j$
+  \State $(U^*, L^*) \gets$ mejor solución entre \textsc{LS} y \textsc{LPT} \Comment{cota superior inicial}
+  \State $F_i \gets \{(\text{06:00},\ 0,\ \text{pendiente})\}$ para cada bus $i$;\; $U \gets 0$
+  \State \Call{Ramificar}{$0$}
+\EndFunction
+\Statex
+\Function{Ramificar}{$k$}
+  \State $C_i \gets \min\{\sigma.\mathit{carga} : \sigma \in F_i\}$ para cada bus $i$
+  \State $LB \gets \max\big(\max_i C_i,\ (\sum_i C_i + \mathit{suf}_k)/m\big)$
+  \If{$(U, LB) \ge (U^*, L^*)$} \Return \Comment{poda por cota} \EndIf
+  \If{$k = n$} \State $(U^*, L^*) \gets (U, \max_i C_i)$;\; guardar los frentes;\; \Return \EndIf
+  \State $\mathit{opciones} \gets \emptyset$
+  \ForAll{bus $i$, sin repetir frentes simétricos}
+    \State $F' \gets \Call{ExpandirFrente}{F_i, j_k}$
+    \If{$F' \ne \emptyset$} \State agregar $(\min \text{carga de } F',\ i,\ F')$ a $\mathit{opciones}$ \EndIf
+  \EndFor
+  \ForAll{$(\cdot, i, F')$ en $\mathit{opciones}$, de menor a mayor carga}
+    \State $F_i \gets F'$;\; \Call{Ramificar}{$k+1$};\; restaurar $F_i$
+  \EndFor
+  \If{$U + 1 \le U^*$} \Comment{rama ``no atender''}
+    \State $U \gets U + 1$;\; \Call{Ramificar}{$k+1$};\; $U \gets U - 1$
+  \EndIf
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{Expansión del frente de un bus con la vuelta $j$}\label{alg:frente}
+\begin{algorithmic}[1]
+\Function{ExpandirFrente}{$F$, $j$}
+  \State $\mathit{cand} \gets \emptyset$
+  \ForAll{estado $\sigma = (e, L, \mathit{alm}) \in F$}
+    \State $\mathit{previos} \gets \{\sigma\}$
+    \If{$\mathit{alm}$ pendiente \textbf{y} el almuerzo cabe después de $e$}
+      \State agregar $(\ell + 120,\ L,\ \text{tomado})$ a $\mathit{previos}$, con $\ell$ el inicio más temprano del almuerzo
+    \EndIf
+    \ForAll{$\pi \in \mathit{previos}$}
+      \State $s_b \gets \max(r_j, \pi.e)$; \textbf{si} $s_b > d_j$ \textbf{continuar}
+      \State $\mathit{mejor} \gets \infty$
+      \ForAll{$s \in [\,s_b\,] \cup \{\text{minutos enteros en } (s_b, d_j]\}$}
+        \State $p \gets p_j(s)$
+        \If{$p \ge \mathit{mejor}$} \textbf{continuar} \Comment{salida dominada} \EndIf
+        \If{$s + p > \text{22:00}$} \Break \EndIf
+        \State $\sigma' \gets (s + p,\ \pi.L + p,\ \pi.\mathit{alm})$
+        \If{$\sigma'$ no puede completar su almuerzo} \Break \EndIf
+        \State $\mathit{mejor} \gets p$;\; agregar $\sigma'$ a $\mathit{cand}$
+      \EndFor
+    \EndFor
+  \EndFor
+  \State \Return \Call{Pareto}{$\mathit{cand}$} \Comment{elimina estados dominados}
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+
+\subsection{Implementación de referencia por fuerza bruta}\label{sec:fb}
+\texttt{algorithms/reference.py} recorre el mismo modelo de otra manera. Usa la línea de tiempo \texttt{BusTimeline} de LS, enumera para cada vuelta todos los buses con todas las salidas factibles de la malla y la opción de no atenderla, y no aplica cotas, dominancia ni simetría. Como comparte con B\&B solo la definición del problema, coincidir con ella es una prueba independiente de que las reglas de poda y dominancia no pierden soluciones. Su costo limita la comparación a 6 vueltas (con malla de 5\,min a partir de 5 vueltas).
+
+\subsection{Estructuras de datos}\label{sec:estructuras}
+\begin{table}[H]
+\centering\small
+\caption{Estructuras de datos ($k$ = vueltas del bus, $F$ = franjas, $|\Phi|$ = estados del frente, $w \le 61$ salidas por ventana).}\label{tab:estructuras}
+\begin{tabularx}{\textwidth}{L{2.9cm}YL{4.4cm}}
+\toprule
+Estructura & Implementación & Operaciones y costo \\
+\midrule
+\texttt{Job}, \texttt{Bus} & Registros inmutables & Acceso $O(1)$ \\
+\texttt{Instance} & Vueltas, buses e índice por identificador & Lectura y validación $O(n + m)$ \\
+\texttt{TrafficProfile} & Lista ordenada de franjas & \texttt{travel\_time} $O(F)$, $F = 7$ \\
+\texttt{BusTimeline} & Listas ordenadas de inicios, fines y etiquetas, más la carga & Huecos $O(k)$; inserción con \texttt{bisect} $O(\log k)$ + desplazamiento $O(k)$ \\
+\texttt{State} & Registro inmutable (fin, carga, almuerzo, camino) & $O(1)$; el camino es una lista enlazada persistente \\
+\texttt{BusFront} & Lista de estados no dominados de un bus & Expansión $O(|\Phi| \cdot w)$; filtro de Pareto $O(c \log c)$ \\
+\texttt{Schedule} & Diccionario vuelta $\to$ (bus, salida, llegada), no atendidas y almuerzos & Consulta $O(1)$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Para \texttt{BusTimeline} se eligió una lista ordenada con búsqueda binaria en lugar de un árbol de intervalos: cada bus realiza a lo sumo unas seis vueltas al día, el costo lineal es despreciable y el código es más simple de verificar (Cormen et al., 2022).
+
+\subsection{Invariantes y corrección}\label{sec:invariantes}
+\begin{itemize}
+  \item \textbf{I1 — Factibilidad parcial.} Tras cada inserción, la línea de tiempo de cada bus cumple ventana, jornada y no solapamiento, y conserva un hueco donde cabe el almuerzo. \textsc{BuscarHueco} solo acepta candidatos que mantienen esta condición, así que el invariante se conserva por inducción sobre las inserciones. Al final, el almuerzo se ubica en ese hueco.
+  \item \textbf{I2 — Salida más temprana.} Por la propiedad FIFO, $s \mapsto s + p(s)$ es no decreciente. Dentro de un hueco, el candidato más temprano termina antes que cualquier otro posterior; si ese no cabe, ninguno posterior cabe. Esto justifica el \textbf{romper} del Algoritmo~\ref{alg:hueco}.
+  \item \textbf{I3 — Conservación.} Toda vuelta termina asignada a exactamente un bus o registrada como no atendida.
+  \item \textbf{I4 — Cota válida.} Cada vuelta dura al menos $p^{\min}_j$ y la carga total se reparte entre $m$ buses, de modo que $LB(S) \le \Lmax$.
+  \item \textbf{I5 — Frente válido (B\&B y LS+R).} Todo estado del frente de un bus corresponde a un programa factible de sus vueltas, y todo programa factible está dominado por algún estado del frente.
+  \item \textbf{I7 — Búsqueda local.} Entre dos iteraciones, cada bus tiene un programa óptimo para su conjunto de vueltas, toda vuelta está en exactamente un bus o en $\mathcal{U}$, y $\kappa(S)$ decrece estrictamente.
+  \item \textbf{I6 — Cota de B\&B.} $LB$ no supera el $\Lmax$ de ninguna solución completa de la rama, porque cada bus aporta al menos su menor carga y cada vuelta pendiente al menos $p^{\min}_j$; podar con $LB$ no pierde el óptimo.
+\end{itemize}
+\textbf{Idea de corrección.} Por I1 e I3, las soluciones de LS y LPT satisfacen todas las restricciones; por I5, también las de LS+R, LS+R+BL y B\&B. El validador independiente lo comprueba además en cada ejecución (sección~\ref{sec:validador}).

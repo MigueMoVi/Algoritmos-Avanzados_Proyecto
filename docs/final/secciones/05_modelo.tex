@@ -1,0 +1,104 @@
+\section{Modelo computacional y matemático}\label{sec:modelo}
+
+El problema se representa con tres modelos que se usan juntos: un \textbf{modelo matemático} de optimización, que define qué es una solución válida y cuál es mejor; un \textbf{modelo computacional de estados}, sobre el que trabajan los algoritmos; y un \textbf{modelo del tráfico}, determinista para planificar y estocástico para evaluar la robustez. Esta sección los formaliza, los relaciona con los requisitos y muestra su correspondencia con el código sobre una instancia reproducible.
+
+\subsection{Representación formal}
+\subsubsection*{Modelo matemático (optimización lexicográfica)}
+Con los conjuntos, parámetros y variables de la sección~\ref{sec:objetivo}, una solución es una tupla $S = (x, u, s, \ell)$ y el problema es
+\[
+\begin{aligned}
+\operatorname{lex\,min}_{S}\ \ & \Bigl(U(S) = \textstyle\sum_j u_j,\ \ \Lmax(S) = \max_i \sum_j x_{ij}\, p_j(s_j)\Bigr) \\
+\text{s.a.}\ \ & \text{R1--R7 (tabla~\ref{tab:modelo-codigo})}.
+\end{aligned}
+\]
+Es un problema de programación en máquinas paralelas idénticas con ventanas de inicio, una indisponibilidad por máquina y tiempos de procesamiento dependientes del inicio, que en la notación de tres campos puede escribirse $P \mid r_j, \bar d_j, \text{nr-a}, p_j(s_j) \mid \operatorname{lex}(U, C^{\text{carga}}_{\max})$ (Pinedo, 2016; Gawiejnowicz, 2008).
+
+\subsubsection*{Modelo computacional de estados}
+Los algoritmos no manipulan directamente $x$ y $s$: trabajan sobre el \textbf{estado de cada bus},
+\[
+\sigma = (e,\ L,\ \alpha) \in \mathbb{R}_{\ge 0} \times \mathbb{R}_{\ge 0} \times \{\text{pendiente}, \text{tomado}\},
+\]
+con $e$ el fin de su última actividad, $L$ su carga acumulada y $\alpha$ el estado de su almuerzo. El estado inicial es $\sigma_0 = (06{:}00, 0, \text{pendiente})$. Asignar la vuelta $j$ con salida $s$ es la transición
+\[
+\delta(\sigma, j, s) = \bigl(s + p_j(s),\ L + p_j(s),\ \alpha\bigr), \quad \text{válida si } \max(r_j, e) \le s \le d_j \text{ y } s + p_j(s) \le 22{:}00,
+\]
+siempre que el almuerzo aún quepa; tomar el almuerzo es $\delta_{\text{alm}}(\sigma) = (\ell + 120, L, \text{tomado})$ con $\ell = \max(e, a_i) \le b_i$. Un programa de un bus es un camino desde $\sigma_0$, y su carga es la $L$ del estado final. Sobre los estados se define la \textbf{dominancia}
+\[
+\sigma \preceq \sigma' \iff e \le e',\ L \le L' \text{ y } (\alpha = \text{tomado} \text{ o } \alpha' = \text{pendiente}),
+\]
+y el \textbf{frente de Pareto} $\Phi$ de un bus es el conjunto de estados no dominados alcanzables con sus vueltas. Sobre este modelo:
+\begin{itemize}
+  \item LS y LPT construyen un solo camino por bus (salida más temprana);
+  \item LS+R calcula $\Phi$ para la secuencia de LS y elige $\min_{\sigma \in \Phi} L$;
+  \item B\&B explora el árbol de asignaciones manteniendo un $\Phi$ por bus;
+  \item LS+R+BL cambia los conjuntos de vueltas de los buses y recalcula su $\Phi$.
+\end{itemize}
+
+\subsubsection*{Modelo del tráfico}
+El factor de congestión $f(t)$ es constante por franjas y la duración real cumple $\int_{s}^{s+p_j(s)} dt/f(t) = \pbar_j$ (sección~\ref{sec:trafico}). De esta definición se derivan las dos propiedades que usan los algoritmos: $p_j(s)$ es lineal por tramos, y la llegada $s + p_j(s)$ es no decreciente en $s$ (\textbf{FIFO}). Para evaluar robustez, la duración realizada es $\tilde p_j = p_j(\tilde s_j)\,\varepsilon_{\text{día}}\,\varepsilon_j$, con factores lognormales de media 1 (sección~\ref{sec:sim}).
+
+\subsection{Relación entre requisitos y componentes del modelo}
+\begin{table}[H]
+\centering\small
+\caption{Requisitos del caso de uso y componente del modelo que los representa.}\label{tab:req-modelo}
+\begin{tabularx}{\textwidth}{YL{5.2cm}}
+\toprule
+Requisito del caso de uso & Componente del modelo \\
+\midrule
+Cubrir la mayor cantidad de salidas programadas & $u_j$, R1, primer criterio $U$ \\
+Un bus solo atiende su ruta & conjunto $I$ por ruta, R2 \\
+Respetar la frecuencia del servicio & ventana $[r_j, d_j]$, R3 \\
+El tráfico alarga los viajes en hora punta & $f(t)$, $p_j(s)$, R4 \\
+Jornada de 06:00 a 22:00 & $T_{\text{ini}}, T_{\text{fin}}$, R5 \\
+Descanso de 2\,h por bus & $[a_i, b_i]$, $\ell_i$, $\lambda$, R6, componente $\alpha$ del estado \\
+Un bus no hace dos vueltas a la vez & R7, transición $\delta$ ($s \ge e$) \\
+Repartir la conducción entre los buses & $L_i$, segundo criterio $\Lmax$ \\
+Saber cuán lejos está una solución del óptimo & cota $LB$, óptimo de B\&B \\
+Saber si el plan resiste retrasos & modelo estocástico $\varepsilon_{\text{día}}\varepsilon_j$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Justificación de la abstracción}
+\begin{itemize}
+  \item \textbf{Máquinas idénticas.} Los buses de una ruta hacen el mismo recorrido; su velocidad depende del tráfico, no del vehículo. Lo que los distingue es el turno de almuerzo, que se modela como parámetro de cada máquina.
+  \item \textbf{Trabajo indivisible.} Una vuelta no puede interrumpirse ni repartirse entre buses.
+  \item \textbf{$\Lmax$ como medida de equilibrio.} La hora de fin de la última vuelta casi no depende de la asignación, porque las ventanas cubren todo el día; $\Lmax$ sí mide cómo se reparte la conducción (sección~\ref{sec:objetivo}).
+  \item \textbf{Objetivo lexicográfico.} En rutas saturadas no caben todas las vueltas; atender una salida más es prioritario frente a equilibrar minutos de conducción.
+  \item \textbf{Tráfico por franjas.} Es el modelo estándar de tiempos de viaje dependientes de la hora que preserva FIFO (Ichoua et al., 2003): con pocos parámetros representa puntas y valles y permite calcular $p_j(s)$ de forma exacta.
+  \item \textbf{Malla de 1\,min.} Las horas de las instancias tienen resolución de minutos; una malla más fina no cambia decisiones operativas y multiplica el costo.
+\end{itemize}
+
+\subsection{Correspondencia entre el modelo y la implementación}\label{sec:modelo-codigo}
+Cada componente del modelo está declarado como dato en \texttt{src/bus\_sched/modelo.py} junto con el lugar del código que lo implementa. Una prueba automática comprueba que todas esas referencias existen en el paquete (\texttt{tests/test\_modelo.py}).
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Correspondencia entre los componentes del modelo y el código.}\label{tab:modelo-codigo}
+\begin{tabularx}{\textwidth}{L{1.35cm}L{1.6cm}L{4.4cm}Y}
+\toprule
+Clave & Tipo & Símbolo & Implementación \\
+\midrule
+\csname @@input\endcsname tablas/modelo_codigo.tex
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{Verificación sobre la instancia pequeña}\label{sec:modelo-verif}
+El comando \texttt{python -m bus\_sched modelo} resuelve una instancia y comprueba la correspondencia en tres pasos: (1) evalúa cada restricción R1--R7 con su fórmula, sin usar el validador ni las estructuras de los algoritmos; (2) recalcula $U$, $L_i$, $\Lmax$ y la cota desde las variables y verifica que coinciden con el valor lexicográfico que usan los algoritmos (\texttt{schedule\_value}); (3) altera la solución a propósito, una restricción por vez, y comprueba que tanto la fórmula del modelo como el validador detectan cada alteración. La salida~\ref{sal:modelo} muestra el resultado con la instancia manual, tráfico T2 y la solución de LS: las 51 comprobaciones se cumplen, $\Lmax = 329.0$\,min coincide con la traza manual de la sección~\ref{sec:manual} y las 7 alteraciones son detectadas por ambos.
+
+\salidalarga{modelo_demo.txt}{Modelo computacional y correspondencia con el código sobre la instancia manual (T2, LS).}{sal:modelo}
+
+La misma verificación se ejecuta en las pruebas automatizadas para las cinco alternativas y los tres escenarios de tráfico (15 combinaciones), y con soluciones de instancias aleatorias alteradas (sección~\ref{sec:pruebas}).
+
+\subsection{Criterios de validez y limitaciones del modelo}
+\textbf{Criterios de validez.} El modelo se considera válido para el propósito del proyecto porque: (1) los cálculos del modelo coinciden con cálculos manuales independientes (tiempo de viaje, trazas, cota); (2) las restricciones evaluadas con sus fórmulas y el validador coinciden en soluciones válidas y en todas las alteraciones; (3) dos implementaciones distintas del mismo modelo, B\&B y fuerza bruta, obtienen el mismo óptimo; y (4) las relaciones teóricas entre alternativas (óptimo $\preceq$ LS+R+BL $\preceq$ LS+R $\preceq$ LS) se cumplen en todos los experimentos.
+
+\textbf{Limitaciones.}
+\begin{itemize}
+  \item Los factores de tráfico, las ventanas y los turnos de almuerzo son \textbf{parámetros experimentales}, no mediciones; los datos de las rutas provienen de un documento de 2020.
+  \item No se modelan tiempos de terminal, cambios de conductor, consumo de combustible ni demanda de pasajeros.
+  \item El tráfico afecta por igual a toda la ruta en una franja; no hay variación espacial.
+  \item El óptimo exacto supone salidas en una malla de 1\,min y el orden cronológico por bus (que se comprueba en cada instancia).
+  \item El modelo estocástico usa un factor común del día y variaciones independientes por vuelta; no representa incidentes que afecten a una franja concreta ni la reprogramación en tiempo real.
+\end{itemize}

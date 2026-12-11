@@ -112,3 +112,14 @@ def test_escala_ruta_real_valida_y_no_peor_que_lsr(ruta):
     r, bl = ls_retime(inst, T2), ls_retime_local(inst, T2)
     assert validate(bl, T2) == []
     assert no_peor(schedule_value(bl), schedule_value(r))
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_aleatorio_bl_con_vueltas_cortas(seed):
+    """Con vueltas de 30 min la condición cronológica puede fallar: la búsqueda
+    local debe seguir devolviendo soluciones válidas y no peores que LS+R."""
+    inst = random_instance(12, 3, seed=seed, base=30, spread=0.3, route=f"C{seed}")
+    for prof in (T1, T2):
+        r, bl = ls_retime(inst, prof), ls_retime_local(inst, prof)
+        assert validate(bl, prof) == []
+        assert no_peor(schedule_value(bl), schedule_value(r))

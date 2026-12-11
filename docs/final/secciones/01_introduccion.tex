@@ -1,0 +1,47 @@
+\section{Introducción}\label{sec:intro}
+
+\subsection{Contexto y motivación}
+El transporte urbano de Cusco opera mediante empresas que atienden una ruta fija con su propia flota. Cada día, la empresa debe decidir qué bus realiza cada vuelta y a qué hora sale, respetando la frecuencia de servicio, el descanso del personal y una jornada limitada. Una mala asignación concentra horas de conducción en algunos buses mientras otros quedan ociosos, y puede dejar sin cubrir salidas en las horas de mayor demanda (Ibarra-Rojas et al., 2015). Además, una vuelta que sale en hora punta tarda más que la misma vuelta en horario valle, de modo que la hora de salida también influye en la carga de trabajo.
+
+\subsection{Problema}
+Dada una empresa/ruta con $M$ buses idénticos y un conjunto de vueltas con ventana de inicio, se busca \textbf{asignar cada vuelta a un bus de su propia ruta y fijar su hora de salida}. La solución debe respetar la jornada de 06:00 a 22:00, el almuerzo de cada bus y la duración de cada vuelta según el tráfico, $p_j(s_j)$. Se busca atender la mayor cantidad de vueltas y, entre esas soluciones, minimizar la carga de conducción del bus más cargado ($\Lmax$).
+
+Sin ventanas ni tráfico, el problema corresponde a la programación en máquinas paralelas idénticas, que es NP-difícil (Garey y Johnson, 1979). Las ventanas de inicio, el almuerzo y el tráfico lo hacen más restrictivo. Por eso el proyecto combina heurísticas eficientes y una búsqueda local, aplicables a las rutas completas, con un método exacto que sirve de referencia en instancias pequeñas.
+
+\subsection{Objetivos}
+\subsubsection*{Objetivo general}
+Desarrollar y evaluar experimentalmente una solución computacional basada en algoritmos de programación en máquinas idénticas para asignar las vueltas de las rutas de transporte urbano de Cusco, considerando ventanas de inicio, almuerzo y tiempos de viaje dependientes del tráfico.
+
+\subsubsection*{Objetivos específicos}
+\begin{enumerate}
+  \item Formular el problema mediante entradas, salidas, variables, restricciones, supuestos, requisitos, métricas y una función objetivo lexicográfica.
+  \item Identificar y aplicar los fundamentos de computación necesarios: algoritmos voraces y de búsqueda, estructuras de datos, complejidad temporal y espacial, arquitectura y pruebas.
+  \item Aplicar técnicas propias de la especialización: Ramificación y Poda con frentes de Pareto para tiempos dependientes de la hora, búsqueda local y simulación Monte Carlo.
+  \item Construir un modelo computacional y matemático del problema y comprobar su correspondencia con la implementación.
+  \item Implementar y comparar cinco alternativas: List Scheduling (LS), LPT, LS+R, LS+R+BL y Ramificación y Poda exacta, con una implementación de referencia por fuerza bruta.
+  \item Justificar la corrección mediante invariantes, demostraciones, instancias resueltas a mano, mecanismos de referencia y pruebas automatizadas básicas, límite, adversas y de escala.
+  \item Diseñar y ejecutar experimentos reproducibles que comparen calidad, tiempo, memoria y robustez, y contrastar sus resultados con el análisis teórico.
+  \item Documentar la arquitectura, las decisiones, el modelo, las pruebas, los resultados, las limitaciones y el aprendizaje autónomo del grupo.
+\end{enumerate}
+
+\subsection{Alcance}
+\textbf{Incluye}
+\begin{itemize}
+  \item 35 empresas/rutas experimentales (4\,733 vueltas, 1\,080 buses), cada una como instancia independiente.
+  \item Buses de una ruta como máquinas idénticas y vueltas completas como trabajos, con ventanas de inicio, jornada de 06:00 a 22:00 y almuerzo de 2\,h.
+  \item Tiempos de viaje dependientes de la hora con tres perfiles experimentales (T0, T1, T2).
+  \item Cinco alternativas implementadas: LS, LPT, LS+R, LS+R+BL y Ramificación y Poda (B\&B), más la fuerza bruta como referencia.
+  \item Modelo computacional explícito y verificado contra el código; validador independiente; batería de pruebas.
+  \item Análisis de complejidad, diseño experimental, pilotos y experimentos E1 a E5, incluida la robustez frente a la variación de los tiempos de viaje.
+  \item Interfaz de línea de comandos e interfaz gráfica; documentación técnica, manuales y registro de aprendizaje.
+\end{itemize}
+\textbf{No incluye}
+\begin{itemize}
+  \item El cambio de buses entre rutas, el ruteo de vehículos o datos de GPS en tiempo real.
+  \item La simulación microscópica del tráfico o de la infraestructura vial (Lopez et al., 2018).
+  \item La solución exacta de rutas completas: el método exacto se limita a instancias de hasta 14 vueltas.
+  \item La reprogramación en tiempo real ante retrasos: la robustez se evalúa sobre planes fijos.
+\end{itemize}
+
+\subsection{Organización del documento}
+El documento sigue la estructura de informe final de las guías del proyecto (atributos \mbox{AG\textunderscore C07} y \mbox{AG\textunderscore C06}). La sección~\ref{sec:fundamentos} presenta los fundamentos de computación y el aprendizaje autónomo; la~\ref{sec:especializacion}, la técnica especializada y la selección del stack; la~\ref{sec:formulacion}, la formulación y abstracción del problema; y la~\ref{sec:modelo}, el modelo computacional y su correspondencia con el código. La sección~\ref{sec:diseno} contiene el diseño algorítmico, con el ejemplo manual (\ref{sec:manual}) y el análisis de complejidad (\ref{sec:complejidad}); la~\ref{sec:sistema}, el diseño e implementación del sistema; la~\ref{sec:pruebas}, la estrategia de pruebas; la~\ref{sec:metodologia}, la metodología experimental; la~\ref{sec:resultados}, los resultados; y la~\ref{sec:discusion}, la discusión técnica. Siguen las conclusiones (\ref{sec:conclusiones}), las referencias (\ref{sec:referencias}) y los anexos (\ref{sec:anexos}): manuales, bitácora, contribuciones, evidencias de seguimiento, guía de demostración, verificación final y resultados por ruta.

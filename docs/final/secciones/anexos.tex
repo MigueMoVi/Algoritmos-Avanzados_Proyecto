@@ -1,0 +1,287 @@
+\section{Anexos}\label{sec:anexos}
+\subsection{Manual de instalación}\label{anx:instalacion}
+\textbf{Requisitos:} Python $\ge$ 3.10 en Windows, Linux o macOS (3.11 o superior de 64 bits para la interfaz gráfica); pandas, openpyxl, matplotlib y pytest. OR-Tools e \texttt{imgui-bundle} son opcionales. El manual completo está en \texttt{docs/manual\_tecnico.md}.
+\begin{lstlisting}
+git clone https://github.com/MigueMoVi/Algoritmos-Avanzados_Proyecto
+cd Algoritmos-Avanzados_Proyecto
+python -m venv .venv
+.venv\Scripts\activate                # Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+pip install -e .
+python -m bus_sched build             # data/instances/*.json (35 rutas + DEMO)
+python -m pytest -q                   # comprobación de la instalación
+pip install -e ".[gl]"                # opcional: interfaz gráfica OpenGL + Dear ImGui
+\end{lstlisting}
+
+\begin{table}[H]
+\centering\small
+\caption{Problemas frecuentes de instalación.}
+\begin{tabularx}{\textwidth}{L{4.4cm}L{4.0cm}Y}
+\toprule
+Síntoma & Causa & Solución \\
+\midrule
+\texttt{No module named pytest} & Entorno virtual sin activar & \texttt{.venv\textbackslash Scripts\textbackslash activate} \\
+\texttt{No module named bus\_sched} & Paquete no instalado & \texttt{pip install -e .} \\
+\texttt{Ruta desconocida} & Faltan las instancias & \texttt{python -m bus\_sched build} \\
+La activación falla en PowerShell & Política de ejecución & \texttt{Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass} \\
+\texttt{gui}: falta \texttt{imgui-bundle} & Paquete opcional no instalado & \texttt{pip install -e ".[gl]"} \\
+La ventana no abre en Linux & Sin OpenGL~3.3 o sin escritorio & Revisar con \texttt{glxinfo | grep "OpenGL version"}; en un servidor sin pantalla usar \texttt{xvfb-run} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Manual de uso}\label{anx:uso}
+\begin{lstlisting}
+python -m bus_sched profiles                                  # perfiles T0, T1, T2
+python -m bus_sched algorithms                                # alternativas disponibles
+python -m bus_sched demo --traffic T2                         # instancia manual
+python -m bus_sched run --route RTI-01 --alg lsr --traffic T1 --gantt
+python -m bus_sched compare --route DEMO --traffic T2 --detail
+python -m bus_sched generate --n 8 --m 3 --seed 11 --out sesion.json
+python -m bus_sched generate --from-route RTI-08 --first 10 --every 10 --buses 3 --out frag.json
+python -m bus_sched compare --instance sesion.json --traffic T1 --algs ls,lpt,lsr,lsbl,bnb
+python -m bus_sched run --route RTI-01 --alg lsbl --traffic T2 # búsqueda local
+python -m bus_sched modelo --route DEMO --traffic T2 --alg ls # modelo y correspondencia
+python -m bus_sched simulate --route RTI-01 --alg lsbl --traffic T1 --sigma 0.10 --sigma-dia 0.05
+python experiments/run_final.py --piloto                      # piloto de E4 y E5
+python experiments/validacion_final.py                        # pruebas por categoría
+python -m bus_sched gui                                       # interfaz gráfica
+python -m bus_sched gui --ruta RTI-01 --trafico T1 --algs ls,lpt,lsr
+python -m bus_sched gui --ruta DEMO --captura gantt.png --pestana Gantt --gantt ls,bnb
+\end{lstlisting}
+
+\begin{table}[H]
+\centering\small
+\caption{Parámetros de la línea de comandos.}\label{tab:parametros}
+\begin{tabularx}{\textwidth}{L{4.0cm}L{4.8cm}Y}
+\toprule
+Parámetro & Valores & Efecto \\
+\midrule
+\texttt{--route} / \texttt{--instance} & código de ruta, \texttt{DEMO} o archivo JSON & Instancia a resolver \\
+\texttt{--alg} / \texttt{--algs} & \texttt{ls}, \texttt{lpt}, \texttt{lsr}, \texttt{lsbl}, \texttt{bnb}, \texttt{fb}, \texttt{cpsat} & Alternativa(s) a ejecutar \\
+\texttt{--traffic} & \texttt{T0}, \texttt{T1}, \texttt{T2} o archivo JSON & Perfil de tráfico \\
+\texttt{--time-limit} & segundos (60 en B\&B y 20 en la búsqueda local, por defecto) & Límite de B\&B y de LS+R+BL \\
+\texttt{--step} & minutos (1 por defecto) & Malla de salidas retrasadas (LS+R, LS+R+BL, B\&B y fuerza bruta) \\
+\texttt{simulate --sigma --sigma-dia --reps --seed} & $\ge 0$, $\ge 0$, entero, entero & Variación por vuelta, factor común del día, réplicas y semilla \\
+\texttt{--detail} & --- & Muestra la asignación de cada alternativa en \texttt{compare} \\
+\texttt{--gantt}, \texttt{--out} & --- & Diagrama de Gantt y ruta del CSV de salida \\
+\texttt{generate --n --m --seed --base} & enteros y minutos & Instancia aleatoria reproducible \\
+\texttt{generate --from-route --first --every --start --buses} & ruta y enteros & Fragmento de una ruta real \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Interfaz gráfica.} Las opciones de \texttt{gui} solo fijan el estado inicial; todo se puede cambiar después en la ventana. \texttt{--ruta}, \texttt{--instancia}, \texttt{--trafico} y \texttt{--algs} eligen la instancia, el perfil y los algoritmos marcados; \texttt{--pestana} la pestaña inicial; \texttt{--gantt ls,bnb} los algoritmos del Gantt (dos se muestran uno sobre otro); \texttt{--simular} ejecuta la simulación al resolver, y \texttt{--captura archivo.png} resuelve, guarda una imagen de la ventana y termina. En el Gantt, la rueda del mouse hace zoom, arrastrar desplaza, doble clic ajusta la vista y al pasar sobre una vuelta se ve su bus, salida, llegada, duración y ventana.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/gui_gantt_ruta.png}
+\caption{Interfaz gráfica: Gantt de LS+R+BL en la ruta RTI-01 (103 vueltas, 35 buses) con tráfico T2: atiende las 103 vueltas con $\Lmax = 494.8$\,min. Los bloques claros son los almuerzos; el recuadro muestra el detalle de uno.}\label{fig:gui-ruta}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/gui_robustez.png}
+\caption{Interfaz gráfica: pestaña \emph{Robustez} con los planes de LS, LS+R y LS+R+BL para RTI-01 con tráfico T2, $\sigma = 0.10$ y 200 réplicas.}\label{fig:gui-robustez}
+\end{figure}
+
+\textbf{Instancia propuesta durante una sesión.} Puede generarse con parámetros (\texttt{generate --n --m --seed}), tomarse de una ruta real (\texttt{generate --from-route}) o escribirse a mano en JSON con el formato de la sección~\ref{sec:sistema}. Después se compara con \texttt{compare}, que verifica automáticamente las relaciones entre las alternativas:
+\salida{frag.txt}{Generación de un fragmento de la ruta RTI-08.}{sal:frag}
+\salida{frag_cmp.txt}{Comparación de las cinco alternativas sobre el fragmento (tráfico T1).}{sal:frag-cmp}
+
+\subsection{Bitácora resumida del proyecto}\label{anx:bitacora}
+La tabla resume la evolución del proyecto según el historial del repositorio. Además, cada integrante mantiene una bitácora individual de aprendizaje con una fila por sesión de trabajo (fecha, necesidad del plan, actividad, fuente, lo aprendido, archivo o commit donde se aplicó, dificultad y solución, y horas) y una reflexión al cierre de cada entrega. Ambas están en la carpeta \texttt{docs/bitacora/}.
+
+{\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{L{1.9cm}L{1.9cm}L{5.6cm}L{4.6cm}}
+\caption{Bitácora del proyecto.}\label{tab:bitacora}\\
+\toprule
+Fecha & Hito & Qué se hizo & Dificultad y solución \\
+\midrule
+\endfirsthead
+\toprule
+Fecha & Hito & Qué se hizo & Dificultad y solución \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+06/10/2026 & Entrega 1 & Modelo con tráfico dependiente de la hora, LS y LPT, validador, pruebas y experimento E1 sobre 35 rutas & Con almuerzo fijo, RTI-01 era infactible: almuerzo con ventana e invariante de factibilidad \\
+06/10/2026 & Entrega 1 & Regla general de vueltas verificada contra el Excel; cota inferior sobre las vueltas atendidas & Casos de mitad exacta (redondeo al par); brechas negativas corregidas \\
+08/10/2026 & Repositorio & Proyecto en GitHub; paquete renombrado a \texttt{bus\_sched} & Conflicto con el nombre inicial del paquete \\
+23/10/2026 & Avance 4 & LS integrado; generación de instancias; validación de entradas; referencia por fuerza bruta & Un campo \texttt{null} se descartaba sin aviso: ahora se informa \\
+23/10/2026 & Avance 5 & Ramificación y Poda exacta; interfaz común \texttt{solve}/\texttt{compare}; experimento E2 & El primer B\&B tardaba unos 8\,s en 8 vueltas: frentes de Pareto por bus (unos 0.05\,s) \\
+05/11/2026 & Avance 6 & Batería de 334 pruebas por categorías; pruebas aleatorias con semilla, de componentes y de escala & Las pruebas detectaron que el validador fallaba con un bus ajeno a la ruta: corregido \\
+05/11/2026 & Avance 6 & LS+R: reprogramación óptima de salidas sobre la asignación de LS & Retrasar durante la asignación perdía vueltas: se reprograma después de asignar \\
+05/11/2026 & Avance 6--7 & Diseño experimental definitivo, piloto con 20 controles y experimentos E3 & Medir memoria alteraba el tiempo: mediciones separadas \\
+05/11/2026 & Avance 7 & Manual técnico, plan de aprendizaje actualizado y monografía de la Entrega 2 & Una revisión independiente encontró afirmaciones que no coincidían con los datos: corregidas contra los CSV \\
+17/11/2026 & Entrega 2 & Monografía con la estructura de la guía (secciones 1 a 14) & La numeración no coincidía con la guía: secciones reorganizadas sin cambiar el contenido \\
+17/11/2026 & Entrega 2 & Interfaz gráfica con OpenGL y Dear ImGui sobre una capa de servicio común; 14 pruebas nuevas (348 en total) & La fuente por defecto no tiene algunos símbolos: se reemplazan; las capturas sin pantalla se obtienen con \texttt{xvfb-run} \\
+10/12/2026 & Avance 8 & Modelo computacional explícito: módulo \texttt{modelo}, comando \texttt{modelo} y pruebas de correspondencia con el código & La tabla de correspondencia podía quedar desactualizada: el modelo se declara como datos y una prueba comprueba que cada referencia existe \\
+10/12/2026 & Avance 9 & Búsqueda local LS+R+BL y validación final por categoría de prueba (434 pruebas) & La solución inicial no siempre se reconstruye en orden de ventana con vueltas cortas: respaldo con el orden de la solución y prueba específica \\
+10/12/2026 & Avance 10 & Experimentos definitivos E4 y E5 con piloto de 14 controles; simulación de robustez con factor común del día & La brecha media de la búsqueda local se calculaba sobre conjuntos distintos (recupera vueltas): se informa también sobre el conjunto común \\
+10/12/2026 & Avance 11 & Informe final con la estructura de las guías \mbox{AG\textunderscore C06} y \mbox{AG\textunderscore C07}, manuales y guía de demostración & Unificar las dos estructuras de informe: secciones 3, 4 y 6 combinan fundamentos, especialización, aprendizaje autónomo y modelo \\
+\end{longtable}}
+
+\subsection{Contribuciones}\label{anx:contrib}
+R = responsable, A = apoyo, V = revisión. La matriz de la Entrega 1 se mantiene en \texttt{docs/matriz\_contribuciones.md}. Para el segundo y el tercer periodo, la tabla~\ref{tab:contrib-individual} registra la contribución técnica de cada integrante según el plan de aprendizaje; cada integrante la confirma y la muestra en el repositorio durante la predefensa (\texttt{git log --author="..." -- <archivo>}).
+\begin{table}[H]
+\centering\small
+\caption{Matriz de contribuciones de la Entrega 1.}
+\begin{tabular}{lcccc}
+\toprule
+Componente & Aguilar & Choque & Huacani & Moreano \\
+\midrule
+Formulación y modelo de tráfico & R & V & V & A \\
+Modelo de datos y línea de tiempo & R & A & V & \\
+List Scheduling y LPT & A & R & V & \\
+Validador, métricas y pruebas & A & A & R & A \\
+Datos, Excel e instancias & V & & & R \\
+Experimento E1 y gráficos & A & & V & R \\
+Ejemplo manual & A & R & R & V \\
+Informe & R & A & A & A \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Contribución técnica de cada integrante (segundo y tercer periodo) y pregunta de defensa asociada.}\label{tab:contrib-individual}
+\begin{tabularx}{\textwidth}{L{2.3cm}L{4.0cm}L{3.8cm}Y}
+\toprule
+Integrante & Contribución técnica & Evidencia & Pregunta de defensa (fundamento, especialización o modelo) \\
+\midrule
+Aguilar Quispe, Yon & Ramificación y Poda con frentes de Pareto; LS+R y LS+R+BL; modelo computacional; informe & \texttt{bnb.py}, \texttt{retime.py}, \texttt{local\_search.py}, \texttt{modelo.py} & ¿Por qué la dominancia de estados no pierde el óptimo y por qué LS+R+BL nunca empeora a LS+R? \\
+Choque Mamani, Brayan & LS y LPT; línea de tiempo con \texttt{bisect}; ejemplo manual de las alternativas; apoyo en LS+R y la búsqueda local & \texttt{greedy.py}, \texttt{model.BusTimeline}, sección~\ref{sec:manual} & ¿Por qué la propiedad FIFO permite cortar la búsqueda de la salida más temprana? \\
+Huacani de la Cruz, Dany & Validador, batería de pruebas por categorías, verificación de B\&B con fuerza bruta, pruebas del modelo & \texttt{validator.py}, \texttt{reference.py}, \texttt{tests/} & ¿Cómo se comprueba que el validador y el modelo detectan cada restricción violada? \\
+Moreano Villena, Miguel & Datos e instancias, medición de rendimiento, diseño experimental y pilotos, simulación de robustez & \texttt{builder.py}, \texttt{run\_e3.py}, \texttt{run\_final.py}, \texttt{simulation.py} & ¿Por qué las conclusiones de escalabilidad se basan en las pendientes y en las evaluaciones de $p_j(s)$? \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Componentes del segundo y tercer periodo y evidencia en el repositorio.}\label{tab:componentes-e2}
+\begin{tabularx}{\textwidth}{L{4.6cm}Y}
+\toprule
+Componente & Evidencia \\
+\midrule
+Ramificación y Poda y fuerza bruta & \texttt{algorithms/bnb.py}, \texttt{algorithms/reference.py}, \texttt{tests/test\_bnb.py} \\
+LS+R & \texttt{algorithms/retime.py}, \texttt{tests/test\_lsr.py} \\
+Interfaz común y validación de entradas & \texttt{algorithms/\_\_init\_\_.py}, \texttt{cli.py}, \texttt{model.py}, \texttt{tests/test\_entradas.py}, \texttt{tests/test\_cli.py} \\
+Batería de pruebas & \texttt{tests/conftest.py}, \texttt{tests/test\_aleatorias.py}, \texttt{tests/test\_componentes.py}, \texttt{tests/test\_escala.py} \\
+Diseño experimental y experimentos & \texttt{experiments/config\_e3.json}, \texttt{run\_e2.py}, \texttt{run\_e3.py}, \texttt{results/E2\_*}, \texttt{results/E3/} \\
+Interfaz gráfica & \texttt{servicio.py}, \texttt{ui\_gl/app.py}, \texttt{tests/test\_servicio.py} \\
+Búsqueda local (LS+R+BL) & \texttt{algorithms/local\_search.py}, \texttt{tests/test\_busqueda\_local.py} \\
+Modelo computacional & \texttt{modelo.py}, comando \texttt{modelo}, \texttt{tests/test\_modelo.py} \\
+Robustez & \texttt{simulation.py}, \texttt{tests/test\_simulacion.py} \\
+Experimentos definitivos y validación final & \texttt{experiments/config\_final.json}, \texttt{run\_final.py}, \texttt{validacion\_final.py}, \texttt{results/FINAL/} \\
+Documentación & \texttt{docs/manual\_tecnico.md}, \texttt{docs/plan\_aprendizaje.md}, \texttt{docs/entrega2/}, \texttt{docs/final/} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
+\subsection{Correcciones realizadas y dificultades pendientes}\label{anx:correcciones}
+\begin{table}[H]
+\centering\small
+\caption{Correcciones incorporadas durante el segundo y el tercer periodo.}\label{tab:correcciones}
+\begin{tabularx}{\textwidth}{L{4.6cm}Y}
+\toprule
+Aspecto & Corrección \\
+\midrule
+Mecanismos de referencia & Ramificación y Poda pasó de prototipo a método exacto verificado (90/90 casos frente a la fuerza bruta). \\
+Calidad con tráfico & Se cuantificó la distancia de LS al óptimo y se implementó LS+R para reducirla sin perder vueltas. \\
+Entradas & Toda instancia se valida con mensajes claros; antes, un JSON incompleto terminaba en un error interno. \\
+Validador & Ya no falla con un bus ajeno a la ruta: informa la violación. \\
+Perfiles propios & Se encuentran aunque el nombre del archivo tenga minúsculas. \\
+Pruebas & De un plan de 36 pruebas a una batería de 348 en la Entrega 2 y 434 en la entrega final, organizada por categorías, con instancias aleatorias reproducibles y pruebas de escala. \\
+Experimentación & De un experimento sobre rutas reales a un diseño definitivo con cuatro familias, piloto, metadatos y conteo de la operación dominante. \\
+Documentación & Manual técnico con instalación, módulos, parámetros, formatos y reproducción; plan de aprendizaje actualizado. \\
+\midrule
+Asignación de LS & La búsqueda local cambia la asignación y recupera vueltas que LS no atiende. \\
+Modelo explícito & El modelo pasó de estar descrito en el informe a estar declarado en el código y verificado contra la implementación y el validador. \\
+Robustez & La simulación pasó de prototipo a experimento (E5), con factor común del día y almuerzos tarde. \\
+Informe & Estructura unificada de las guías \mbox{AG\textunderscore C06} y \mbox{AG\textunderscore C07} (15 secciones). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Dificultades pendientes.}
+\begin{itemize}
+  \item B\&B solo es práctico hasta unas 14 vueltas; para rutas completas la referencia es la cota inferior, que no considera ventanas ni almuerzo.
+  \item La búsqueda local se detiene en óptimos locales de su vecindario y su tiempo depende de la instancia.
+  \item La simulación evalúa planes fijos; no reprograma ante retrasos.
+  \item Los factores de tráfico son parámetros experimentales y no mediciones de Cusco.
+\end{itemize}
+
+\subsection{Evidencias de seguimiento del tercer periodo}\label{anx:seguimiento}
+\begin{table}[H]
+\centering\small
+\caption{Requisitos de los avances del tercer periodo y dónde se cumplen.}\label{tab:seguimiento}
+\begin{tabularx}{\textwidth}{L{2.2cm}YL{5.0cm}}
+\toprule
+Avance & Requisito & Evidencia \\
+\midrule
+8 & Estado integrado y modelo explícito: entradas, salidas, variables, restricciones, supuestos, objetivo & Secciones~\ref{sec:formulacion} y~\ref{sec:modelo} \\
+8 & Correspondencia modelo--código con una instancia pequeña reproducible & Tabla~\ref{tab:modelo-codigo}, salida~\ref{sal:modelo}, \texttt{python -m bus\_sched modelo} \\
+9 & Pruebas finales básicas, límite, adversas y de escala & Sección~\ref{sec:pruebas}, salida~\ref{sal:validacion}, \texttt{experiments/validacion\_final.py} \\
+9 & Técnica avanzada central: funcionamiento, requisitos, limitaciones y aplicación & Sección~\ref{sec:especializacion}, tabla~\ref{tab:condiciones} \\
+9 & Contribución técnica propia y pregunta breve por integrante & Tabla~\ref{tab:contrib-individual} \\
+10 & Resultados definitivos con tablas y gráficos reproducibles vinculados a datos y scripts & Sección~\ref{sec:resultados-finales}, \texttt{results/FINAL/}, \texttt{run\_final.py}, \texttt{export\_latex\_final.py} \\
+10 & Contraste con la complejidad, diferencias teoría--medición, limitaciones y amenazas & Secciones~\ref{sec:complejidad} y~\ref{sec:discusion} \\
+11 & Demostración completa: de la preparación de una instancia a la validación del resultado & Anexo~\ref{anx:demo} \\
+11 & Informe, manuales, matriz de contribuciones y evidencias de los atributos & Este informe; anexos~\ref{anx:instalacion}, \ref{anx:uso}, \ref{anx:contrib}; \texttt{docs/manual\_tecnico.md} \\
+11 & Elementos pendientes antes de la entrega final & Anexo~\ref{anx:verificacion} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Guía de demostración completa}\label{anx:demo}
+La demostración recorre el flujo completo con una instancia propuesta en el momento:
+\begin{lstlisting}
+python -m bus_sched generate --from-route RTI-08 --first 10 --every 10 --buses 3 --out demo.json
+python -m bus_sched modelo --instance demo.json --traffic T2 --alg ls      # 1. modelo y restricciones
+python -m bus_sched compare --instance demo.json --traffic T2 \
+       --algs ls,lpt,lsr,lsbl,bnb --detail                                # 2. cinco alternativas
+python -m bus_sched run --instance demo.json --alg lsbl --traffic T2 --gantt   # 3. CSV y Gantt
+python -m bus_sched simulate --instance demo.json --alg lsbl --traffic T2 --sigma 0.1
+python -m bus_sched gui --instancia demo.json --trafico T2 --algs ls,lsr,lsbl,bnb --gantt ls,bnb
+python experiments/validacion_final.py                                     # 4. pruebas por categoría
+\end{lstlisting}
+En cada paso se muestra el componente correspondiente: la instancia y sus restricciones (modelo), la decisión de cada algoritmo y sus relaciones verificadas (\texttt{compare}), la salida validada (CSV y Gantt), la robustez del plan y la batería de pruebas.
+
+\subsection{Verificación final}\label{anx:verificacion}
+\salida{validacion_final.txt}{Validación final por categoría de prueba.}{sal:validacion}
+
+\begin{table}[H]
+\centering\small
+\caption{Lista mínima de verificación final de la guía.}\label{tab:checklist}
+\begin{tabularx}{\textwidth}{YL{6.4cm}}
+\toprule
+Condición & Comprobación \\
+\midrule
+El sistema se ejecuta & Instalación desde un clon limpio, \texttt{build}, \texttt{compare} y \texttt{gui} \\
+Los algoritmos producen resultados válidos & Validador en toda ejecución; 0 violaciones en E1--E5 \\
+Las pruebas se completan & Salida~\ref{sal:validacion} \\
+Los experimentos son reproducibles & Semillas fijas, metadatos y controles de reproducibilidad de los pilotos \\
+El informe identifica los fundamentos de computación & Sección~\ref{sec:fundamentos} \\
+La técnica especializada está implementada y documentada & Secciones~\ref{sec:especializacion} y~\ref{sec:diseno} \\
+El modelo es explícito y corresponde con el código & Sección~\ref{sec:modelo}, comando \texttt{modelo} \\
+Cada integrante puede explicar y demostrar su contribución & Tabla~\ref{tab:contrib-individual}; predefensa \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Evidencias de ejecución en el equipo del grupo}\label{anx:evidencias}
+Capturas de la ejecución del sistema en el equipo del grupo (Windows, PowerShell, entorno virtual \texttt{.venv}), obtenidas al cierre del primer periodo. Las salidas de consola y las capturas de la interfaz del segundo y el tercer periodo se generaron en el entorno Linux descrito en la sección~\ref{sec:metodologia}.
+
+\captura{build_instancias.png}{Generación de las 35 instancias y de la instancia DEMO (\texttt{python -m bus\_sched build}).}{fig:cap-build}
+\captura[0.8\textwidth]{cli_profiles.png}{Perfiles de tráfico T0, T1 y T2 (\texttt{python -m bus\_sched profiles}).}{fig:cap-profiles}
+\captura{run_ls_RTI-01_T1.png}{List Scheduling sobre RTI-01 con tráfico T1 y diagrama de Gantt.}{fig:cap-ls}
+\captura{run_experiments_E1.png}{Ejecución del experimento E1 (\texttt{python experiments/run\_experiments.py}).}{fig:cap-e1}
+\captura[0.85\textwidth]{build_excel.png}{Generación del Excel de resultados (\texttt{python experiments/build\_excel.py}).}{fig:cap-build-excel}
+
+\subsection{Resultados por ruta}\label{anx:rutas}
+Resultados de las 35 rutas con LS, LS+R y LS+R+BL (BL) en los escenarios con tráfico (experimento E4b). Datos completos en \texttt{results/FINAL/rutas.csv}; los de LPT y T0, y la saturación de cada ruta, en \texttt{results/E3/rutas\_reales.csv}.
+
+\input{tablas/anexo_rutas_final}

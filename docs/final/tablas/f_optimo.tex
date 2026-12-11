@@ -1,0 +1,27 @@
+\begin{table}[H]
+\centering\small
+\caption{E4a: heurísticas frente al óptimo de B\&B (46 instancias por escenario: la manual, 35 fragmentos de rutas y 10 aleatorias de 12 vueltas). Brecha: $(\Lmax - \Lmax^*)/\Lmax^*$ cuando se atienden las mismas vueltas que el óptimo.}\label{tab:f-optimo}
+\begin{tabular}{llcccccc}
+\toprule
+Tráfico & Alternativa & \makecell{Alcanza el\\óptimo} & \makecell{Instancias\\con pérdida} & \makecell{Vueltas\\perdidas} & \makecell{Brecha\\media (\%)} & \makecell{Brecha\\máx. (\%)} & \makecell{Tiempo\\medio (ms)} \\
+\midrule
+T0 & LS & 35/46 & 7 & 7 & 1.14 & 15.21 & 0.2 \\
+ & LPT & 35/46 & 9 & 12 & 0.65 & 12.72 & 0.1 \\
+ & LS+R & 35/46 & 7 & 7 & 1.14 & 15.21 & 0.4 \\
+ & LS+R+BL & 35/46 & 2 & 2 & 1.93 & 28.42 & 3.0 \\
+ & BnB & 46/46 & 0 & 0 & 0.00 & 0.00 & 29.4 \\
+\midrule
+T1 & LS & 0/46 & 9 & 10 & 7.28 & 18.63 & 0.1 \\
+ & LPT & 0/46 & 16 & 27 & 10.13 & 26.36 & 0.1 \\
+ & LS+R & 5/46 & 9 & 10 & 3.41 & 15.49 & 3.3 \\
+ & LS+R+BL & 13/46 & 1 & 1 & 2.04 & 12.03 & 51.2 \\
+ & BnB & 46/46 & 0 & 0 & 0.00 & 0.00 & 441.2 \\
+\midrule
+T2 & LS & 0/46 & 16 & 16 & 6.38 & 11.67 & 0.2 \\
+ & LPT & 0/46 & 27 & 42 & 10.15 & 15.76 & 0.1 \\
+ & LS+R & 5/46 & 16 & 16 & 2.96 & 9.37 & 4.6 \\
+ & LS+R+BL & 16/46 & 0 & 0 & 2.01 & 25.58 & 52.7 \\
+ & BnB & 46/46 & 0 & 0 & 0.00 & 0.00 & 336.1 \\
+\bottomrule
+\end{tabular}
+\end{table}

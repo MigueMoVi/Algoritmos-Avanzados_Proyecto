@@ -1,0 +1,111 @@
+\section{Fundamentos de computación y aprendizaje autónomo}\label{sec:fundamentos}
+
+Esta sección identifica los fundamentos de computación que sustentan la solución y muestra dónde se aplican en el código, las pruebas y el análisis. La técnica avanzada propia de la línea se trata en la sección~\ref{sec:especializacion}.
+
+\subsection{Algoritmos y estructuras de datos requeridos}
+\textbf{Programación en máquinas paralelas idénticas.} $n$ trabajos con duración $p_j$ se reparten entre $m$ máquinas idénticas, y cada trabajo se ejecuta completo en una sola máquina (Pinedo, 2016). En la versión clásica ($P\,||\,C_{\max}$) se minimiza la carga de la máquina más cargada, que es la medida de equilibrio del proyecto ($\Lmax$, sección~\ref{sec:objetivo}). Sin ventanas ni tráfico el problema ya es NP-difícil (Garey y Johnson, 1979).
+
+\textbf{Algoritmos voraces de lista: List Scheduling y LPT.} LS recorre los trabajos en un orden y asigna cada uno a la máquina menos cargada; sin restricciones temporales su carga máxima es a lo sumo $(2 - 1/m)$ veces el óptimo (Graham, 1966). LPT ordena de mayor a menor duración y mejora la garantía a $(4/3 - 1/(3m))$ (Graham, 1969). Con ventanas y tráfico esas garantías no se trasladan y deben contrastarse experimentalmente.
+
+\textbf{Búsqueda exhaustiva implícita: Ramificación y Poda.} Enumera las soluciones en un árbol y descarta las ramas cuya cota no puede mejorar a la mejor conocida (Land y Doig, 1960); su eficacia depende de la cota, del orden de exploración y de reglas de dominancia y simetría (Brucker, 2007).
+
+\textbf{Búsqueda local.} Parte de una solución y la mejora con movimientos pequeños de un vecindario hasta llegar a un óptimo local (Aarts y Lenstra, 1997; Hoos y Stützle, 2004). Su calidad depende del vecindario y del criterio de aceptación.
+
+\textbf{Estructuras de datos.} Registros inmutables para vueltas, buses y estados; diccionarios (tablas hash) para acceder a vueltas y soluciones en $O(1)$; listas ordenadas con búsqueda binaria (\texttt{bisect}) para la línea de tiempo de cada bus; listas enlazadas persistentes para reconstruir el camino de un estado del frente sin copiarlo; y una caché por (bus, conjunto de vueltas) en la búsqueda local (Cormen et al., 2022). La tabla~\ref{tab:estructuras} detalla sus costos.
+
+\subsection{Principios de programación, arquitectura y organización}
+\begin{itemize}
+  \item \textbf{Separación de responsabilidades.} Lectura y validación de datos (\texttt{model}, \texttt{builder}), modelo de tráfico (\texttt{traffic}), algoritmos (\texttt{algorithms/}), verificación (\texttt{validator}, \texttt{modelo}), medición (\texttt{metrics}, \texttt{experiments/}) y presentación (\texttt{cli}, \texttt{viz}, \texttt{ui\_gl}) están en módulos distintos.
+  \item \textbf{Interfaz común.} Todo algoritmo tiene la firma \texttt{función(instancia, perfil) -> Schedule} y se registra en \texttt{ALGORITHMS}; \texttt{solve} es el único punto de entrada. Las alternativas nuevas (LS+R, LS+R+BL) se integraron sin tocar la lectura, la validación ni las salidas.
+  \item \textbf{Reutilización.} El frente de Pareto (\texttt{BusFront}) se escribió una vez para B\&B y lo reutilizan LS+R y LS+R+BL; LS y LPT comparten el esquema voraz; la interfaz gráfica reutiliza la función \texttt{compare} de la línea de comandos.
+  \item \textbf{Verificación independiente.} El validador no usa las estructuras de los algoritmos: recalcula todo desde la instancia y el perfil. El módulo \texttt{modelo} evalúa además cada restricción con su fórmula.
+  \item \textbf{Datos y parámetros fuera del código.} Instancias, perfiles de tráfico y configuración de experimentos están en archivos JSON y Excel; cambiarlos no requiere modificar el programa.
+  \item \textbf{Reproducibilidad.} Semillas fijas, orden determinista de desempates, metadatos de cada experimento (commit, entorno, configuración) y firmas de las soluciones.
+\end{itemize}
+
+\subsection{Invariantes, corrección y validación}
+La corrección se sostiene en tres niveles: (1) \textbf{invariantes} demostrados para cada algoritmo (I1--I7, sección~\ref{sec:invariantes}) y propiedades con demostración (LS+R no empeora a LS, B\&B es exacto bajo el orden cronológico, LS+R+BL no empeora a LS+R); (2) \textbf{verificación en ejecución}: el validador independiente revisa las siete restricciones de toda solución, y el comando \texttt{modelo} contrasta modelo, código y validador (sección~\ref{sec:modelo}); (3) \textbf{pruebas automatizadas} con mecanismos de referencia: la fuerza bruta para B\&B y propiedades que relacionan alternativas (óptimo $\le$ LS+R+BL $\le$ LS+R $\le$ LS) sobre instancias aleatorias con semilla (sección~\ref{sec:pruebas}).
+
+\subsection{Complejidad temporal y espacial}
+El tamaño de entrada es $(n, m)$: vueltas y buses de una ruta, con $F = 7$ franjas y $w \le 61$ salidas por ventana. La operación dominante es la evaluación de $p_j(s)$. LS y LPT cuestan $O(n^2 + nm)$ en tiempo y $O(n + m)$ en memoria; LS+R agrega un término lineal en $n$; B\&B es exponencial en $n$ con memoria polinomial; LS+R+BL agrega iteraciones cuyo costo depende del vecindario. El análisis completo y su contraste con las mediciones están en la sección~\ref{sec:complejidad} y en los resultados de E3 y E4.
+
+\subsection{Relación entre fundamentos y decisiones de implementación}
+\begin{table}[H]
+\centering\small
+\caption{Fundamentos de computación y decisiones que justifican.}\label{tab:fund-decisiones}
+\begin{tabularx}{\textwidth}{L{3.7cm}YL{3.4cm}}
+\toprule
+Fundamento & Decisión de implementación & Evidencia \\
+\midrule
+NP-dificultad de $P\,||\,C_{\max}$ & Heurísticas para rutas completas y método exacto solo para instancias pequeñas & \texttt{greedy.py}, \texttt{bnb.py} (\texttt{MAX\_JOBS = 14}) \\
+Propiedad FIFO del tiempo de viaje & Cortar la búsqueda de salidas en cuanto una no cabe; descartar salidas más tardías y no más cortas & \texttt{BusTimeline.find\_slot}, \texttt{BusFront.add}; prueba FIFO con 2\,000 pares \\
+Dominancia de Pareto & Guardar solo estados no dominados (fin, carga, almuerzo) & \texttt{\_pareto}; B\&B = fuerza bruta en 90/90 casos \\
+Cotas inferiores & Podar ramas de B\&B y medir la brecha de las heurísticas & \texttt{metrics.lower\_bound}, cota de B\&B \\
+Búsqueda binaria en listas ordenadas & Línea de tiempo por bus con \texttt{bisect} en lugar de un árbol de intervalos (pocas vueltas por bus) & \texttt{model.BusTimeline} \\
+Memoización & Caché de programas de bus en la búsqueda local & \texttt{local\_search.\_Evaluador} \\
+Búsqueda en profundidad & Memoria polinomial en B\&B & tabla~\ref{tab:e3-exacto} \\
+Análisis asintótico y log-log & Medir la operación dominante, no solo el tiempo & \texttt{CountingProfile}; pendientes 2.00 y 2.01 \\
+Pruebas por propiedades & Instancias aleatorias con semilla y relaciones entre algoritmos & \texttt{test\_aleatorias.py}, \texttt{test\_busqueda\_local.py} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Fuentes estudiadas y criterio de selección}
+Se usaron artículos con revisión por pares, libros de referencia y documentación oficial, seleccionados por su \textbf{pertinencia} para el modelo, su \textbf{confiabilidad} y la posibilidad de \textbf{verificar} sus afirmaciones con los datos o las pruebas del proyecto. Cuando una fuente ofrece una garantía teórica (por ejemplo, la de LPT), se comprobó si sus supuestos se cumplen en el problema; cuando no se cumplen, la afirmación se trata como hipótesis a contrastar.
+
+\begin{table}[H]
+\centering\small
+\caption{Fuentes principales y su uso.}\label{tab:fuentes}
+\begin{tabularx}{\textwidth}{L{6.4cm}Y}
+\toprule
+Fuente & Uso en el proyecto \\
+\midrule
+Graham (1966, 1969); Pinedo (2016); Garey y Johnson (1979) & Definición del problema, garantías de LS y LPT y complejidad. \\
+Ichoua, Gendreau y Potvin (2003); Gawiejnowicz (2008) & Modelo de tráfico por franjas, propiedad FIFO, tiempos dependientes de la hora. \\
+Lee (1996); Kolen et al. (2007) & Almuerzo como indisponibilidad; ventanas de inicio. \\
+Land y Doig (1960); Brucker (2007) & Ramificación y Poda, cotas y dominancia. \\
+Aarts y Lenstra (1997); Hoos y Stützle (2004) & Búsqueda local: vecindarios, criterio de aceptación y óptimos locales. \\
+Law (2015) & Simulación Monte Carlo y análisis de su salida. \\
+Cormen et al. (2022) & Estructuras de datos y análisis de complejidad. \\
+Jain (1991); McGeoch (2012) & Diseño experimental y medición de rendimiento. \\
+Documentación oficial de Python, pytest, pandas, matplotlib e imgui-bundle & Implementación, pruebas, medición e interfaz. \\
+Tabla de flota operativa 2020 & Parámetros de las rutas (documento de referencia, no oficial). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Conocimientos nuevos y estrategia de aprendizaje autónomo}
+El plan de aprendizaje (\texttt{docs/plan\_aprendizaje.md}) identifica cada necesidad, su responsable, la forma de adquirirla y verificarla y la evidencia en el repositorio. La estrategia fue la misma en los tres periodos: estudiar la fuente, aplicarla en un componente concreto y \textbf{verificar lo aprendido con una prueba automatizada o un cálculo independiente}. Cada integrante registra sus sesiones en su ficha y su bitácora individual (sección~\ref{sec:anexos}).
+
+\begin{table}[H]
+\centering\small
+\caption{Necesidades de aprendizaje y forma de verificación.}\label{tab:aprendizaje}
+\begin{tabularx}{\textwidth}{cL{3.6cm}YL{2.0cm}}
+\toprule
+\# & Conocimiento & Cómo se verificó & Responsable \\
+\midrule
+N1 & Tiempos de viaje por franjas y FIFO & Cálculo manual (103.67\,min) igual al programa; prueba automática de FIFO & Aguilar \\
+N2 & Garantías de LS y LPT & Peor caso clásico de LPT reproducido en una prueba (7\,h frente a 6\,h) & Choque \\
+N3 & Listas ordenadas con \texttt{bisect} & Línea de tiempo de cada bus y sus pruebas & Choque \\
+N4 & Pruebas con pytest & Plan de pruebas básicas, límite y adversas & Huacani \\
+N5 & Validación de restricciones & Soluciones alteradas a propósito, rechazadas por el validador & Huacani \\
+N6 & Lectura de datos con openpyxl/pandas & Regla general de vueltas igual a la hoja del Excel (4\,733 vueltas) & Moreano \\
+N7 & Visualización con matplotlib & Diagramas de Gantt y gráficos reproducibles & Moreano \\
+N8 & Métodos exactos de referencia & Prototipos de B\&B y CP-SAT & Aguilar, Huacani \\
+\midrule
+N9 & Ramificación y Poda: cotas, dominancia, simetría & Igual a la fuerza bruta en 90/90 casos (E2) y en las pruebas & Aguilar, Huacani \\
+N10 & Frentes de Pareto y programación de salidas & LS+R nunca empeora a LS en 60 casos aleatorios y en las 35 rutas & Aguilar, Choque \\
+N11 & Pruebas aleatorias con semilla y marcadores & Batería organizada en categorías & Huacani \\
+N12 & Medición de tiempo, memoria y operaciones & Pendientes log-log contrastadas con la complejidad teórica & Moreano \\
+N13 & Diseño experimental reproducible & Pilotos con controles de validez y reproducibilidad & Moreano, Huacani \\
+N14 & Documentación técnica y \LaTeX & Manual técnico y monografías & Aguilar \\
+N15 & Interfaces de modo inmediato con OpenGL y Dear ImGui & Interfaz gráfica que da los mismos valores que la CLI & Aguilar \\
+\midrule
+N16 & Búsqueda local: vecindarios y aceptación & LS+R+BL queda entre el óptimo y LS+R en 30 casos aleatorios de las pruebas y en todas las instancias de E4 & Aguilar, Choque \\
+N17 & Modelo computacional y su correspondencia con el código & Comando \texttt{modelo}: 7/7 restricciones evaluadas y 7/7 alteraciones detectadas & Huacani, Aguilar \\
+N18 & Simulación Monte Carlo de robustez & Sin ruido reproduce el plan; semillas reproducibles; experimento E5 & Moreano, Choque \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Las necesidades N16--N18 corresponden al tercer periodo; sus responsables siguen las áreas de trabajo de los periodos anteriores, y cada integrante registra en su ficha individual las sesiones con las que las cubrió.

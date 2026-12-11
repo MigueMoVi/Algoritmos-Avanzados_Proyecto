@@ -1,0 +1,6 @@
+$ python experiments/run_final.py --piloto
+optimo: 20 filas en 1.2 s
+rutas: 8 filas en 12.4 s
+escalabilidad_bl: 4 filas en 3.3 s
+robustez: 12 filas en 0.1 s
+controles: 14/14 OK

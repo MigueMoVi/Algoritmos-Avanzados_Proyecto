@@ -1,0 +1,23 @@
+I & conjunto & $I = \{1,\dots,m\}$ & \texttt{model.Instance}, \texttt{model.Bus} \\
+J & conjunto & $J = \{1,\dots,n\}$ & \texttt{model.Job} \\
+pbar & parámetro & $\bar p_j$ & \texttt{model.Job} \\
+ventana & parámetro & $[r_j, d_j]$ & \texttt{model.Job} \\
+almuerzo & parámetro & $[a_i, b_i]$, $\lambda = 120$ & \texttt{model.Bus} \\
+jornada & parámetro & $[T_{\text{ini}}, T_{\text{fin}}]$ & \texttt{model.Instance} \\
+f & parámetro & $f(t)$ & \texttt{traffic.TrafficProfile.factor\_at} \\
+p & parámetro & $p_j(s)$: $\int_s^{s+p} dt/f = \bar p_j$ & \texttt{traffic.TrafficProfile.travel\_time} \\
+x & variable & $x_{ij} \in \{0,1\}$ & \texttt{model.Assignment}, \texttt{model.Schedule} \\
+u & variable & $u_j \in \{0,1\}$ & \texttt{model.Schedule} \\
+s & variable & $s_j$ & \texttt{model.Assignment} \\
+C & variable & $C_j = s_j + p_j(s_j)$ & \texttt{model.Assignment} \\
+l & variable & $\ell_i$ & \texttt{model.Schedule} \\
+R1 & restricción & $\sum_i x_{ij} + u_j = 1$ & \texttt{validator.validate} \\
+R2 & restricción & $x_{ij}=1 \Rightarrow \text{ruta}(i)=\text{ruta}(j)$ & \texttt{validator.validate} \\
+R3 & restricción & $r_j \le s_j \le d_j$ & \texttt{validator.validate}, \texttt{model.BusTimeline.find\_slot}, \texttt{algorithms.bnb.BusFront.add} \\
+R4 & restricción & $C_j = s_j + p_j(s_j)$ & \texttt{validator.validate}, \texttt{traffic.TrafficProfile.travel\_time} \\
+R5 & restricción & $s_j \ge T_{\text{ini}},\ C_j \le T_{\text{fin}}$ & \texttt{validator.validate} \\
+R6 & restricción & $a_i \le \ell_i \le b_i$, duración $\lambda$ & \texttt{validator.validate}, \texttt{model.BusTimeline.finalize\_lunch} \\
+R7 & restricción & $[s_j, C_j)$ y $[\ell_i, \ell_i+\lambda)$ disjuntos por bus & \texttt{validator.validate}, \texttt{model.BusTimeline.insert} \\
+L & objetivo & $L_i = \sum_j x_{ij} p_j(s_j)$, $L_{\max} = \max_i L_i$ & \texttt{model.Schedule.bus\_loads} \\
+obj & objetivo & $\operatorname{lex\,min}(U, L_{\max})$ & \texttt{algorithms.bnb.schedule\_value} \\
+LB & cota & $L_{\max} \ge \max(\max_j p^{\min}_j, \sum_j p^{\min}_j/m)$ & \texttt{metrics.lower\_bound} \\

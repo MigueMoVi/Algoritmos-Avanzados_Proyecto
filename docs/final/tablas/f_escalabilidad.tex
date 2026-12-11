@@ -1,0 +1,19 @@
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{E4c: costo de la búsqueda local según $n$ (4.4 vueltas por bus, T1; mediana de 3 semillas, y media de las vueltas no atendidas). $^{*}$Las tres ejecuciones de LS+R+BL alcanzaron el límite de 600\,s; ese tamaño se excluye de las pendientes. BL: LS+R+BL.}\label{tab:f-esc}
+\begin{tabular}{rrrrrrrrrr}
+\toprule
+& & \multicolumn{3}{c}{Tiempo (mediana)} & \multicolumn{2}{c}{Evaluaciones de $p_j(s)$} & & \multicolumn{2}{c}{No atendidas} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}\cmidrule(lr){9-10}
+$n$ & $m$ & LS+R (ms) & BL (s) & Razón & LS+R & BL & Iter. & LS+R & BL \\
+\midrule
+50 & 11 & 9.4 & 1.2 & 123 & 10\,038 & 1\,483\,661 & 11 & 5.7 & 5.3 \\
+100 & 23 & 28.7 & 6.4 & 223 & 32\,467 & 8\,101\,152 & 53 & 4.0 & 3.7 \\
+200 & 45 & 86.7 & 35.9 & 414 & 82\,112 & 45\,062\,400 & 163 & 4.3 & 3.0 \\
+400 & 91 & 214.3 & 183.7 & 857 & 209\,785 & 224\,471\,669 & 418 & 7.7 & 4.0 \\
+800$^{*}$ & 182 & 707.7 & 600.8 & 849 & 585\,937 & 566\,375\,416 & 689 & 21.0 & 14.0 \\
+\midrule
+\multicolumn{10}{l}{\makecell[l]{Pendiente log-log ($n$ = 50--400): tiempo 1.51 (LS+R) y 2.44 (LS+R+BL);\\ evaluaciones de $p_j(s)$: 1.45 y 2.42; iteraciones de LS+R+BL: 1.74.}} \\
+\bottomrule
+\end{tabular}
+\end{table}

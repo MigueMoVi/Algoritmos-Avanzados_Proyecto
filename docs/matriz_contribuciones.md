@@ -34,3 +34,20 @@ debe poder verificarse con `git log --author="..." -- <archivo>`.
 | Experimento E2 | `experiments/run_e2.py` |  |  |  |  |
 | Manual técnico y README | `docs/manual_tecnico.md`, `README.md` |  |  |  |  |
 | Monografía de la Entrega 2 | `docs/entrega2/` |  |  |  |  |
+
+---
+
+# Componentes de la entrega final (tercer periodo)
+
+Asignación según el plan de aprendizaje (N16–N18) y las áreas de los periodos anteriores. Cada
+integrante la confirma o corrige con sus commits reales antes de la predefensa
+(`git log --author="..." -- <archivo>`).
+
+| Componente | Archivos | Aguilar | Choque | Huacani | Moreano |
+|---|---|---|---|---|---|
+| Búsqueda local LS+R+BL | `algorithms/local_search.py`, `tests/test_busqueda_local.py` | R | A | V | |
+| Modelo computacional explícito | `modelo.py`, comando `modelo`, `tests/test_modelo.py` | A | | R | V |
+| Simulación de robustez | `simulation.py`, `tests/test_simulacion.py` | | A | V | R |
+| Experimentos definitivos E4 y E5 | `experiments/config_final.json`, `experiments/run_final.py` | A | | V | R |
+| Validación final por categoría | `experiments/validacion_final.py`, `tests/` | | A | R | |
+| Informe final y manuales | `docs/final/`, `docs/manual_tecnico.md`, `README.md` | R | A | A | A |

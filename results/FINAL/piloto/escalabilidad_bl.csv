@@ -1,5 +1,5 @@
 n,m,semilla,trafico,algoritmo,tiempo_ms,evals_p,no_atendidas,Lmax_min,violaciones,bl_iteraciones,bl_insertar,bl_expulsion,bl_reubicar,bl_intercambiar,bl_evaluaciones_bus,bl_limite_alcanzado
-50,11,0,T1,LS+R,11.9553,10038,8,560.4058,0,,,,,,,
-50,11,0,T1,LS+R+BL,1322.7820,1483661,7,521.1222,0,11,0,1,2,8,1905,False
-100,23,0,T1,LS+R,26.6376,32376,4,568.3701,0,,,,,,,
-100,23,0,T1,LS+R+BL,1863.8153,2541737,4,517.5427,0,21,0,0,2,19,3762,False
+50,11,0,T1,LS+R,10.0916,10038,8,560.4058,0,,,,,,,
+50,11,0,T1,LS+R+BL,1334.3907,1483661,7,521.1222,0,11,0,1,2,8,1905,False
+100,23,0,T1,LS+R,28.7045,32376,4,568.3701,0,,,,,,,
+100,23,0,T1,LS+R+BL,1914.0624,2541737,4,517.5427,0,21,0,0,2,19,3762,False

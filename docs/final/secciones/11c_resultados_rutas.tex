@@ -1,0 +1,19 @@
+\subsubsection{E4b: rutas reales}
+\input{tablas/f_rutas}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figuras/fig_F_rutas.png}
+\caption{E4b: $\Lmax$ de cada ruta con LS, LS+R y LS+R+BL (rutas ordenadas por el $\Lmax$ de LS). Los puntos de LS+R+BL alejados a la derecha son rutas en que la búsqueda local atiende más vueltas a costa de una carga máxima mayor.}\label{fig:f-rutas}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{La búsqueda local atiende 48 vueltas más que LS+R con T1 y otras 48 con T2} (de 155 a 107 y de 255 a 207 no atendidas en total), en 23 y 22 de las 35 rutas; sin tráfico recupera 5 vueltas en 3 rutas. En ninguna ruta atiende menos vueltas que LS+R.
+  \item \textbf{Cuando atiende las mismas vueltas, reduce $\Lmax$}: en 12 de las 12 rutas con T1 y en 12 de las 13 con T2 (en la restante queda igual), con una reducción media de 20.4\,min y 15.3\,min por ruta y máximas de 35.5\,min (RTU-07, T1) y 30.3\,min (RTI-06, T2). Sin tráfico no cambia $\Lmax$ en ninguna ruta.
+  \item \textbf{Al recuperar vueltas, $\Lmax$ puede subir}: el objetivo es lexicográfico, de modo que atender una vuelta más justifica una carga máxima mayor. Ocurre en 7 rutas con T1 y 6 con T2; el caso extremo es RTI-02 con T1, donde atender una vuelta más sube $\Lmax$ en 128\,min, porque la vuelta recuperada solo cabe en un bus ya cargado.
+  \item \textbf{Costo}: la mediana por ruta es de 6.5\,s (T1) y 4.8\,s (T2), con un máximo de 22.4\,s y 32.9\,s; ninguna ejecución alcanzó el límite de 60\,s. LS+R resuelve cada ruta en unos 50\,ms; la búsqueda local cuesta dos órdenes de magnitud más, aunque sigue en segundos.
+\end{itemize}
+
+\salida{rti01_lsbl.txt}{LS+R+BL sobre RTI-01 con tráfico T2: atiende las 103 vueltas (LS+R deja 4 sin atender) y baja $\Lmax$ de 507.7 a 494.8\,min.}{sal:rti01-bl}
+
+\input{secciones/11d_resultados_esc_rob}

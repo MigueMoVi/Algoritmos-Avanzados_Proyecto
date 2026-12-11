@@ -1,0 +1,4 @@
+trafico,rutas,rutas_que_recuperan,vueltas_recuperadas,mejora_Lmax_media_min,mejora_Lmax_max_min,limite_alcanzado,rutas_mismo_U_menor_Lmax,mejora_Lmax_media_mismo_U_min
+T0,35,3,5,0.0000,0.0000,0,0,0.0000
+T1,35,23,48,5.9900,35.4869,0,12,20.4454
+T2,35,22,48,7.0259,30.2987,0,12,15.3391

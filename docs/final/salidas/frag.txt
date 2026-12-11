@@ -1,0 +1,12 @@
+$ python -m bus_sched generate --from-route RTI-08 --first 10 --every 10 --buses 3 --out frag_rti08.json
+Instancia RTI-08-F10-m3-c10: 10 vueltas, 3 buses -> ../../../..frag_rti08.json
+   RTI-08-J001: base 94.2 min, ventana 06:00–06:15
+   RTI-08-J011: base 94.2 min, ventana 07:06–07:36
+   RTI-08-J021: base 94.2 min, ventana 08:27–08:57
+   RTI-08-J031: base 94.2 min, ventana 09:33–10:33
+   RTI-08-J041: base 94.2 min, ventana 10:54–11:54
+   RTI-08-J051: base 94.2 min, ventana 12:15–13:15
+   RTI-08-J061: base 94.2 min, ventana 13:36–14:36
+   RTI-08-J071: base 94.2 min, ventana 14:57–15:57
+   RTI-08-J081: base 94.2 min, ventana 16:32–17:02
+   RTI-08-J091: base 94.2 min, ventana 17:53–18:23

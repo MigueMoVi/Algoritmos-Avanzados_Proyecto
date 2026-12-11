@@ -1,0 +1,10 @@
+categoria,pasan,fallan,omitidas,tiempo_s
+basico,49,0,0,1.1
+limite,19,0,0,0.8
+adverso,31,0,0,0.9
+aleatorio,195,0,0,6.7
+referencia,61,0,0,29.4
+entradas,23,0,0,0.8
+integracion,20,0,1,1.1
+escala,7,0,0,11.9
+unitario,27,0,1,1.5

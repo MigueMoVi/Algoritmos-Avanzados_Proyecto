@@ -1,0 +1,48 @@
+\subsection{Análisis de complejidad}\label{sec:complejidad}
+Notación: $n$ vueltas, $m$ buses, $k_i$ vueltas del bus $i$ ($\sum_i k_i \le n$), $F = 7$ franjas, $w \le 61$ salidas candidatas por ventana (malla de 1\,min), $|\Phi|$ tamaño de un frente de Pareto y $\delta = n/m$ vueltas por bus. La \textbf{operación dominante} de todas las alternativas es la evaluación del tiempo de viaje $p_j(s)$ (\textsc{TiempoViaje}): cada candidato de salida exige al menos una, y el resto del trabajo por candidato es constante o proporcional a ellas.
+
+\subsubsection{Análisis teórico}
+\textbf{List Scheduling.} Ordenar cuesta $O(n \log n)$. Para cada vuelta se consulta cada bus: \textsc{BuscarHueco} recorre los huecos del bus hasta pasar la ventana y, para cada candidato, comprueba si el almuerzo sigue cabiendo, en $O(k_i)$. Por vuelta el costo es $O(\sum_i (k_i + 1)) = O(n + m)$ y, en total,
+\[
+T_{\text{LS}}(n, m) = O\bigl(n \log n + n (n + m)\bigr) = O(n^2 + nm).
+\]
+Las evaluaciones de $p_j(s)$ son $O(1)$ por par (vuelta, bus), porque la búsqueda se corta al encontrar el primer candidato factible o al pasar la ventana (propiedad FIFO); en total, $O(nm)$. Con densidad $\delta$ fija (como en las rutas reales, $\delta \approx 4.4$), $m = n/\delta$ y \textbf{tanto el tiempo como las evaluaciones crecen como $O(n^2)$}. El peor caso coincide en orden con el caso promedio: cada vuelta debe consultar todos los buses porque elige el de menor carga. La memoria es $O(n + m)$: las líneas de tiempo guardan cada vuelta una vez.
+
+\textbf{LPT.} Igual que LS, más $O(nF)$ para calcular la clave de orden: $O(n^2 + nm)$ en tiempo y $O(n + m)$ en memoria.
+
+\textbf{LS+R.} Agrega a LS la reprogramación de cada bus: la secuencia de $k_i$ vueltas expande un frente con a lo sumo $|\Phi| \cdot w$ candidatos por vuelta, más el filtro de Pareto. El costo adicional es $O\bigl(\sum_i k_i\, |\Phi|\, w \log(|\Phi| w)\bigr) = O(n\, |\Phi|\, w \log(|\Phi| w))$, \textbf{lineal en $n$} para $|\Phi|$ acotado. En las instancias del proyecto $|\Phi|$ se mantiene pequeño porque cada bus hace pocas vueltas y la dominancia elimina la mayoría de los estados. Por eso LS+R conserva el orden $O(n^2)$ de LS, con una constante mayor; la memoria adicional es $O(|\Phi|\, k_{\max})$ por bus.
+
+\textbf{LS+R+BL.} Sea $E(k) = O(k\,|\Phi|\, w \log(|\Phi| w))$ el costo de evaluar un bus con $k$ vueltas con el frente de Pareto, $u = |\mathcal{U}|$ las vueltas no atendidas y $k_c$ las vueltas del bus crítico. Revisar el vecindario completo cuesta, en el peor caso,
+\[
+\underbrace{u\, m}_{\text{insertar}} + \underbrace{u\, m\, k_{\max}\, m}_{\text{expulsión}} + \underbrace{k_c\, m}_{\text{reubicar}} + \underbrace{k_c\, m\, k_{\max}}_{\text{intercambiar}}
+\]
+evaluaciones de bus por iteración, cada una $O(E(k_{\max}))$, más la búsqueda en la caché. Con $k_{\max}$ acotado (unas seis vueltas por bus), una iteración sin vueltas pendientes cuesta $O(m)$ evaluaciones y con vueltas pendientes $O(u\, m^2)$. El número de iteraciones no tiene una cota polinomial útil (la clave $\kappa$ decrece estrictamente, pero puede tomar muchos valores); por eso se acota con el límite de tiempo y se mide en los experimentos (sección~\ref{sec:resultados-finales}). La caché guarda una entrada por conjunto evaluado: su memoria es $O(\text{evaluaciones} \cdot k_{\max})$.
+
+\textbf{Ramificación y Poda.} El árbol tiene a lo sumo $(m + 1)^n$ hojas (cada vuelta va a un bus o queda sin atender). Cada nodo expande hasta $m$ frentes en $O(|\Phi|\, w \log(|\Phi| w))$. En el peor caso el tiempo es
+\[
+T_{\text{B\&B}} = O\bigl((m + 1)^n \cdot m\, |\Phi|\, w \log(|\Phi| w)\bigr),
+\]
+exponencial en $n$. La búsqueda es en profundidad, así que la memoria es polinomial: $O(n\, m\, |\Phi|)$ (los frentes de la rama actual) más la mejor solución. La cota inferior, la cota superior inicial de LS y LPT, la dominancia y la simetría reducen mucho los nodos explorados en el caso promedio, pero no cambian el orden del peor caso.
+
+\textbf{Fuerza bruta.} Sin poda ni dominancia, prueba hasta $m\, w' + 1$ opciones por vuelta ($w'$ salidas de la malla): $O\bigl((m w' + 1)^n\bigr)$ en tiempo y $O(n)$ de profundidad.
+
+{\sloppy\textbf{Componentes compartidos.} \textsc{TiempoViaje}: $O(F)$ tiempo y $O(1)$ memoria. Validador: $O(n \log n)$ (ordena por bus y revisa vecinos). Métricas: $O(n w)$ por la cota inferior. Lectura y validación de instancias: $O(n + m)$.\par}
+
+\begin{table}[H]
+\centering\small
+\caption{Resumen de complejidad (peor caso salvo indicación).}\label{tab:complejidad}
+\begin{tabularx}{\textwidth}{L{2.4cm}L{3.9cm}L{2.6cm}Y}
+\toprule
+Alternativa & Tiempo & Memoria & Caso promedio / observaciones \\
+\midrule
+LS & $O(n \log n + n(n + m))$ & $O(n + m)$ & Igual orden que el peor caso; $O(n^2)$ con $\delta$ fija \\
+LPT & $O(n \log n + nF + n(n + m))$ & $O(n + m)$ & Igual que LS \\
+LS+R & $O(T_{\text{LS}} + n |\Phi| w \log(|\Phi| w))$ & $O(n + m + |\Phi| k_{\max})$ & El término agregado es lineal en $n$ \\
+LS+R+BL & $O(T_{\text{LS+R}} + I \cdot (u m^2 + k_c m k_{\max})\, E(k_{\max}))$ & $O(n + m + \text{caché})$ & $I$ iteraciones, acotadas por tiempo; medido en E4c \\
+B\&B & $O((m + 1)^n\, m\, |\Phi|\, w \log(|\Phi| w))$ & $O(n\, m\, |\Phi|)$ & La poda reduce los nodos en varios órdenes de magnitud; sigue siendo exponencial \\
+Fuerza bruta & $O((m w' + 1)^n)$ & $O(n)$ & Sin poda: solo para $n \le 6$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\input{secciones/06b_complejidad_empirica}

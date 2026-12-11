@@ -20,3 +20,6 @@ docs/*/*.toc
 docs/*/*.fls
 docs/*/*.fdb_latexmk
 docs/*/*.synctex.gz
+results/*_LS+R+BL_*.csv
+results/*_LS+R+BL_*.png
+results/modelo_*.json

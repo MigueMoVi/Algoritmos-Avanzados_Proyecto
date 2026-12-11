@@ -1,0 +1,82 @@
+$ python -m bus_sched modelo --route DEMO --traffic T2 --alg ls
+MODELO COMPUTACIONAL · DEMO · tráfico T2 · solución de LS
+
+1. Conjuntos y parámetros
+   I = {DEMO-B1, DEMO-B2, DEMO-B3}  (m = 3)   J: n = 8 vueltas   jornada [06:00, 22:00]
+   j            p̄_j  [r_j, d_j]     
+   J1           90.0  [06:00, 06:30]
+   J2           90.0  [06:30, 07:00]
+   J3           90.0  [07:00, 07:30]
+   J4           90.0  [08:00, 08:30]
+   J5           90.0  [09:30, 10:30]
+   J6           90.0  [11:30, 12:30]
+   J7           90.0  [16:30, 17:00]
+   J8           90.0  [17:00, 17:30]
+   almuerzo DEMO-B1: inicio en [10:30, 11:30], λ = 120 min
+   almuerzo DEMO-B2: inicio en [12:00, 13:00], λ = 120 min
+   almuerzo DEMO-B3: inicio en [13:30, 14:30], λ = 120 min
+
+2. Variables de decisión (valores de la solución)
+   j         x_ij=1        s_j  p_j(s_j)    C_j
+   J1        DEMO-B1     06:00     103.7  07:44
+   J4        DEMO-B1     08:00     103.8  09:44
+   J8        DEMO-B1     17:00     121.5  19:02
+   J2        DEMO-B2     06:30     117.0  08:27
+   J5        DEMO-B2     09:30      90.0  11:00
+   J7        DEMO-B2     16:30     111.0  18:21
+   J3        DEMO-B3     07:00     117.0  08:57
+   J6        DEMO-B3     11:30     102.0  13:12
+   ℓ_DEMO-B1 = 10:30  (almuerzo 10:30–12:30)
+   ℓ_DEMO-B2 = 12:00  (almuerzo 12:00–14:00)
+   ℓ_DEMO-B3 = 13:30  (almuerzo 13:30–15:30)
+   u_j = 1 para: ninguna (U = 0)
+
+3. Restricciones (fórmula evaluada sobre la solución)
+   R1 Σ_i x_ij + u_j = 1                              8 comprob.  OK
+   R2 x_ij = 1 ⇒ ruta(i) = ruta(j)                    8 comprob.  OK
+   R3 r_j ≤ s_j ≤ d_j                                 8 comprob.  OK
+   R4 C_j = s_j + p_j(s_j)                            8 comprob.  OK
+   R5 s_j ≥ T_ini, C_j ≤ T_fin                        8 comprob.  OK
+   R6 a_i ≤ ℓ_i ≤ b_i, duración λ                     3 comprob.  OK
+   R7 [s_j, C_j) y [ℓ_i, ℓ_i+λ) disjuntos por bus     8 comprob.  OK
+
+4. Función objetivo  lex min (U, L_max)
+   L_i: DEMO-B1=329.0, DEMO-B2=318.0, DEMO-B3=219.0
+   U = 0   L_max = 329.0 min   LB = 284.3 min   coincide con el valor que usan los algoritmos: sí
+
+5. Correspondencia modelo → código
+   I        conjunto    I = {1..m}                                   model.Instance.buses, model.Bus
+   J        conjunto    J = {1..n}                                   model.Instance.jobs, model.Job
+   pbar     parámetro   p̄_j                                         model.Job.base
+   ventana  parámetro   [r_j, d_j]                                   model.Job.r, model.Job.d
+   almuerzo parámetro   [a_i, b_i], λ = 120                          model.Bus.lunch_r, lunch_d, lunch_dur
+   jornada  parámetro   [T_ini, T_fin] = [06:00, 22:00]              model.Instance.day_start, day_end
+   f        parámetro   f(t)                                         traffic.TrafficProfile.bands, factor_at
+   p        parámetro   p_j(s): ∫_s^{s+p} dt/f(t) = p̄_j             traffic.TrafficProfile.travel_time
+   x        variable    x_ij ∈ {0,1}                                 model.Assignment.bus_id en Schedule.assignments
+   u        variable    u_j ∈ {0,1}                                  model.Schedule.unassigned
+   s        variable    s_j                                          model.Assignment.start
+   C        variable    C_j = s_j + p_j(s_j)                         model.Assignment.end
+   l        variable    ℓ_i                                          model.Schedule.lunches
+   R1       restricción Σ_i x_ij + u_j = 1                           validator: cobertura (1)
+   R2       restricción x_ij = 1 ⇒ ruta(i) = ruta(j)                 validator: ruta (2)
+   R3       restricción r_j ≤ s_j ≤ d_j                              validator: ventana (3); BusTimeline.find_slot, BusFront.add
+   R4       restricción C_j = s_j + p_j(s_j)                         validator: duración (5); traffic.travel_time
+   R5       restricción s_j ≥ T_ini, C_j ≤ T_fin                     validator: jornada (4)
+   R6       restricción a_i ≤ ℓ_i ≤ b_i, duración λ                  validator: almuerzo (6); BusTimeline.finalize_lunch
+   R7       restricción [s_j, C_j) y [ℓ_i, ℓ_i+λ) disjuntos por bus  validator: solapamiento (7); BusTimeline
+   L        objetivo    L_i = Σ_j x_ij p_j(s_j); L_max = max_i L_i   model.Schedule.bus_loads
+   obj      objetivo    lex min (U, L_max), U = Σ_j u_j              algorithms.bnb.schedule_value
+   LB       cota        L_max ≥ max(max_j p_j^min, Σ_j p_j^min / m)  metrics.lower_bound
+
+6. Alteraciones de la solución (una restricción por vez)
+   R1: se quita J1 sin marcarla como no atendida        modelo: detecta   validador: detecta
+   R2: J1 se asigna a un bus de otra ruta               modelo: detecta   validador: detecta
+   R3: J1 sale 10 min después de d_j                    modelo: detecta   validador: detecta
+   R4: J1 dura 5 min menos que p_j(s_j)                 modelo: detecta   validador: detecta
+   R5: J1 sale 30 min antes de la jornada               modelo: detecta   validador: detecta
+   R6: almuerzo de DEMO-B1 60 min después de b_i        modelo: detecta   validador: detecta
+   R7: J4 se superpone con J1 en DEMO-B1                modelo: detecta   validador: detecta
+
+Resultado: modelo satisfecho · validador sin violaciones · alteraciones detectadas 7/7 -> CORRESPONDENCIA VERIFICADA
+  json -> results/modelo_DEMO_T2_LS.json

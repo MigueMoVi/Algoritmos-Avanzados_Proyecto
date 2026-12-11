@@ -1,0 +1,72 @@
+[
+  {
+    "control": "optimo: todas las soluciones pasan el validador",
+    "resultado": "OK",
+    "detalle": "0 violaciones"
+  },
+  {
+    "control": "rutas: todas las soluciones pasan el validador",
+    "resultado": "OK",
+    "detalle": "0 violaciones"
+  },
+  {
+    "control": "escalabilidad_bl: todas las soluciones pasan el validador",
+    "resultado": "OK",
+    "detalle": "0 violaciones"
+  },
+  {
+    "control": "optimo: ninguna heurística supera al óptimo de B&B",
+    "resultado": "OK",
+    "detalle": "0 casos"
+  },
+  {
+    "control": "optimo: B&B prueba el óptimo en todas las instancias",
+    "resultado": "OK",
+    "detalle": ""
+  },
+  {
+    "control": "optimo: LS+R+BL nunca es peor que LS+R",
+    "resultado": "OK",
+    "detalle": "0 casos"
+  },
+  {
+    "control": "optimo: la búsqueda local termina antes del límite de tiempo",
+    "resultado": "OK",
+    "detalle": "0 casos"
+  },
+  {
+    "control": "rutas: LS+R+BL nunca es peor que LS+R",
+    "resultado": "OK",
+    "detalle": "0 casos"
+  },
+  {
+    "control": "rutas: la búsqueda local termina antes del límite de tiempo",
+    "resultado": "OK",
+    "detalle": "0 casos"
+  },
+  {
+    "control": "reproducible: RTI-01 T0 LS da el mismo programa al repetir",
+    "resultado": "OK",
+    "detalle": ""
+  },
+  {
+    "control": "reproducible: RTI-01 T0 LS+R da el mismo programa al repetir",
+    "resultado": "OK",
+    "detalle": ""
+  },
+  {
+    "control": "reproducible: RTI-01 T0 LS+R+BL da el mismo programa al repetir",
+    "resultado": "OK",
+    "detalle": ""
+  },
+  {
+    "control": "reproducible: RTI-01 T1 LS da el mismo programa al repetir",
+    "resultado": "OK",
+    "detalle": ""
+  },
+  {
+    "control": "robustez: métricas finitas y no negativas",
+    "resultado": "OK",
+    "detalle": ""
+  }
+]

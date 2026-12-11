@@ -1,0 +1,24 @@
+\begin{table}[H]
+\centering\small
+\caption{E2: alternativas frente al óptimo de B\&B en 36 instancias pequeñas por escenario. La brecha se promedia sobre las instancias en que la heurística atiende tantas vueltas como el óptimo.}\label{tab:e2}
+\begin{tabular}{llrrrrr}
+\toprule
+Tráfico & Alternativa & \makecell{Alcanza el\\óptimo} & \makecell{Vueltas no\\atendidas} & \makecell{Instancias con\\vueltas perdidas} & \makecell{Brecha media\\de $\Lmax$} & \makecell{Brecha\\máxima} \\
+\midrule
+T0 & LS & 35/36 & 1 & 1 & 0.0\,\% & 0.0\,\% \\
+T0 & LPT & 35/36 & 1 & 1 & 0.0\,\% & 0.0\,\% \\
+T0 & LS+R & 35/36 & 1 & 1 & 0.0\,\% & 0.0\,\% \\
+T0 & B\&B & 36/36 & 0 & -- & -- & -- \\
+\midrule
+T1 & LS & 0/36 & 6 & 6 & 6.4\,\% & 12.1\,\% \\
+T1 & LPT & 0/36 & 16 & 9 & 9.1\,\% & 15.3\,\% \\
+T1 & LS+R & 5/36 & 6 & 6 & 2.2\,\% & 6.1\,\% \\
+T1 & B\&B & 36/36 & 0 & -- & -- & -- \\
+\midrule
+T2 & LS & 0/36 & 14 & 14 & 5.5\,\% & 10.8\,\% \\
+T2 & LPT & 0/36 & 29 & 18 & 9.8\,\% & 15.1\,\% \\
+T2 & LS+R & 5/36 & 14 & 14 & 1.6\,\% & 5.0\,\% \\
+T2 & B\&B & 36/36 & 0 & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}

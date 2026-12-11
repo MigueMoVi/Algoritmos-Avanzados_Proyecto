@@ -32,3 +32,15 @@ archivo o commit donde lo aplicó, dificultad y solución).
 | N13 | Diseño experimental reproducible (semillas, repeticiones, metadatos, piloto) | Moreano, Huacani | Experimentos preliminares | Jain (1991); McGeoch (2012); piloto con 20 controles | `experiments/config_e3.json`, `results/E3/` |
 | N14 | Documentación técnica y LaTeX | Aguilar | Manual técnico y monografía | Documentación de LaTeX y Markdown | `docs/manual_tecnico.md`, `docs/entrega2/` |
 | N15 | Interfaces de modo inmediato con OpenGL y Dear ImGui (imgui-bundle) | Aguilar | Interfaz gráfica para la demostración | Documentación de Dear ImGui, ImPlot e imgui-bundle; mismos valores que la CLI en las pruebas de la capa de servicio | `src/bus_sched/ui_gl/app.py`, `src/bus_sched/servicio.py`, `tests/test_servicio.py` |
+
+# Plan de aprendizaje autónomo — Entrega final
+
+Necesidades del tercer periodo. Los responsables siguen las áreas de los periodos anteriores;
+cada integrante registra en su ficha y su bitácora las sesiones reales con las que las cubrió.
+
+| # | Conocimiento requerido | Responsable | Para qué se usa | Cómo se adquiere y verifica | Evidencia |
+|---|---|---|---|---|---|
+| N16 | Búsqueda local: vecindarios, criterio de aceptación, óptimos locales | Aguilar, Choque | Mejorar la asignación de LS+R (LS+R+BL) | Aarts y Lenstra (1997); Hoos y Stützle (2004); LS+R+BL entre el óptimo y LS+R en las pruebas y en E4 | `algorithms/local_search.py`, `tests/test_busqueda_local.py` |
+| N17 | Modelo computacional explícito y correspondencia con el código | Huacani, Aguilar | Avance 8: modelo, instancia pequeña y verificación | Formulación del proyecto; comando `modelo` con 7/7 restricciones y 7/7 alteraciones detectadas | `src/bus_sched/modelo.py`, `tests/test_modelo.py` |
+| N18 | Simulación Monte Carlo y análisis de su salida | Moreano, Choque | Robustez de los planes (E5) | Law (2015); sin ruido reproduce el plan; semillas reproducibles | `src/bus_sched/simulation.py`, `tests/test_simulacion.py`, `results/FINAL/robustez.csv` |
+

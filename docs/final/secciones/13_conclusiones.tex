@@ -1,0 +1,38 @@
+\section{Conclusiones y recomendaciones}\label{sec:conclusiones}
+
+\subsection{Respuesta a los objetivos}
+\begin{enumerate}
+  \item \textbf{Formulación y modelo.} El problema se formuló como programación en máquinas paralelas idénticas con ventanas de inicio, almuerzo y tiempos dependientes de la hora, con objetivo lexicográfico. El modelo computacional está declarado en \texttt{modelo.py}; el comando \texttt{modelo} evalúa las siete restricciones con su fórmula y detecta las siete alteraciones en la instancia manual y en las cinco alternativas.
+  \item \textbf{Algoritmos.} El sistema implementa cinco alternativas (LS, LPT, LS+R, LS+R+BL y Ramificación y Poda) y una referencia por fuerza bruta, con entradas, validador, métricas y salida comunes.
+  \item \textbf{Técnica central.} La búsqueda local LS+R+BL, sobre la reprogramación exacta de cada bus con frentes de Pareto, es la técnica que más mejora la calidad: nunca empeora a LS+R, recupera vueltas y se acerca al óptimo.
+  \item \textbf{Pruebas.} La batería de 434 pruebas, en nueve categorías, cubre casos básicos, límite, adversos, aleatorios reproducibles, de referencia, de entradas, de integración y de escala; la validación final las ejecuta por categoría.
+  \item \textbf{Complejidad.} El análisis teórico coincide con las mediciones: $O(n^2)$ para LS y LPT, crecimiento exponencial para B\&B y, para la búsqueda local, un crecimiento con pendiente 2.44 entre 50 y 400 vueltas, explicado por el número de iteraciones y el tamaño del vecindario.
+  \item \textbf{Experimentos.} Los experimentos definitivos E4 y E5 están definidos en \texttt{config\_final.json}, se ejecutan con un comando, guardan sus metadatos y se verifican con controles automáticos; las tablas y figuras del informe se generan desde sus CSV.
+  \item \textbf{Robustez.} La simulación de Monte Carlo, con variación por vuelta y un factor común del día, muestra que el deterioro crece con la variación y que los planes más ajustados (LS+R y LS+R+BL) tienen más salidas tardías y horas extra que LS, aunque conservan una carga máxima real menor.
+  \item \textbf{Documentación.} El manual técnico, el manual de usuario (anexo~\ref{anx:instalacion}), la bitácora, la matriz de contribuciones, el plan de aprendizaje y este informe documentan la instalación, el uso y la evolución del sistema.
+\end{enumerate}
+
+\subsection{Síntesis de hallazgos}
+\begin{itemize}
+  \item Con ventanas de inicio y tráfico, procesar las vueltas en orden temporal (LS) es mejor que priorizar las más largas (LPT): en las rutas reales, LS deja aproximadamente la mitad de vueltas sin atender.
+  \item El error de LS con tráfico tiene dos fuentes: las horas de salida, que LS+R resuelve de forma exacta, y la asignación, que la búsqueda local reduce. Con ambas, la brecha media frente al óptimo baja del 7\,\% de LS al 2\,\% en instancias pequeñas, y casi desaparecen las vueltas perdidas.
+  \item En las rutas reales con tráfico, la búsqueda local atiende 48 vueltas más que LS+R en cada escenario y, cuando atiende las mismas, reduce $\Lmax$ en 15--20\,min por ruta, a un costo de segundos.
+  \item La saturación de la flota sigue determinando cuántas vueltas quedan sin atender más que el algoritmo elegido.
+\end{itemize}
+
+\subsection{Lecciones aprendidas}
+\begin{itemize}
+  \item Un método exacto, aunque solo resuelva instancias pequeñas, permite descomponer el error de una heurística en sus causas y orientar cada mejora.
+  \item Una mejora debe verificarse en todas las escalas: la primera variante con retrasos funcionaba en instancias pequeñas y empeoraba las rutas completas.
+  \item Declarar el modelo en el código y comprobar que cada restricción puede fallar evita que el informe y la implementación se separen.
+  \item Un promedio solo compara alternativas si se calcula sobre el mismo conjunto de instancias: la brecha de la búsqueda local se informa también sobre el conjunto común.
+  \item Las pruebas con propiedades e instancias aleatorias con semilla encuentran errores que los casos escritos a mano no cubren.
+\end{itemize}
+
+\subsection{Recomendaciones y trabajo futuro}
+\begin{itemize}
+  \item Usar LS+R+BL para planificar rutas completas con tráfico; LS+R cuando se necesite una respuesta en milisegundos; B\&B como referencia en fragmentos de hasta 12--14 vueltas.
+  \item Ampliar el vecindario con cadenas de más de dos movimientos o con una metaheurística (búsqueda tabú, recocido simulado) para escapar de los óptimos locales.
+  \item Agregar holgura explícita a los planes (por ejemplo, planificar con tiempos de viaje inflados en un percentil) si las salidas tardías importan más que la carga máxima, y medir el efecto con la misma simulación.
+  \item Calibrar los perfiles de tráfico y la variabilidad con datos reales de la operación (GPS) antes de usar los planes en la práctica.
+\end{itemize}

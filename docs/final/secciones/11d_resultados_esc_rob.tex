@@ -1,0 +1,30 @@
+\subsubsection{E4c: costo de la búsqueda local según el tamaño}
+\input{tablas/f_escalabilidad}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figuras/fig_F_escalabilidad_bl.png}
+\caption{E4c: tiempo y evaluaciones de $p_j(s)$ de LS+R y LS+R+BL según el número de vueltas (escala log-log, T1, mediana de 3 semillas). El círculo vacío marca el tamaño en que la búsqueda local alcanzó el límite de tiempo.}\label{fig:f-esc}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{La búsqueda local crece más rápido que LS+R}: entre 50 y 400 vueltas, la pendiente log-log de su tiempo es 2.44 frente a 1.51, y la de las evaluaciones de $p_j(s)$, 2.42 frente a 1.45. La razón de tiempos sube de 123 a 857.
+  \item \textbf{El crecimiento se explica por las iteraciones}: el número de iteraciones crece con pendiente 1.74 y las evaluaciones de bus, con 2.29; cada iteración revisa un vecindario cuyo tamaño crece con el número de buses (sección~\ref{sec:complejidad-empirica}).
+  \item \textbf{Con 400 vueltas tarda unos 3\,min y con 800 alcanza el límite de 600\,s} en las tres semillas. Aun cortada, mejora la solución de LS+R: con 800 vueltas deja sin atender en promedio 14.0 vueltas en lugar de 21.0, y con 400, 4.0 en lugar de 7.7. Las rutas reales tienen entre 103 y 166 vueltas, de modo que quedan en el rango en que la búsqueda termina por sí sola.
+\end{itemize}
+
+\subsubsection{E5: robustez de los planes}
+\input{tablas/f_robustez}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{figuras/fig_F_robustez.png}
+\caption{E5: porcentaje de vueltas que salen después del fin de su ventana según la variación por vuelta $\sigma$ (media de las 35 rutas, 200 réplicas por ruta).}\label{fig:f-robustez}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{El deterioro crece con la variación}: con T1, las vueltas que salen tarde en el plan de LS pasan del 4.1\,\% al 5.9\,\% y al 8.5\,\% con $\sigma = 0.05$, $0.10$ y $0.20$, y la carga máxima real supera a la planificada en 2.8\,\%, 6.7\,\% y 15.3\,\%. Con T2 el deterioro es mayor en todas las métricas.
+  \item \textbf{El factor común del día agrega poco}: con $\sigma = 0.10$, sumar $\sigma_d = 0.05$ sube las vueltas que salen tarde de LS de 5.9\,\% a 6.2\,\% (T1) y duplica los buses con horas extra (de 0.16\,\% a 0.36\,\%), pero casi no cambia la carga máxima real.
+  \item \textbf{Los planes más ajustados dejan menos holgura}: LS+R y LS+R+BL retrasan salidas y reparten mejor la carga, por lo que se deterioran más que LS. Con T1 y $\sigma = 0.10$, sus vueltas que salen tarde son 7.2\,\% y 7.5\,\% (LS: 5.9\,\%) y sus buses con horas extra 0.45\,\% y 0.62\,\% (LS: 0.16\,\%).
+  \item \textbf{Aun así, su carga máxima real sigue siendo menor}: con T1 y $\sigma = 0.10$, 9.35\,h para ambos frente a 9.55\,h de LS; con T2 y $\sigma = 0.20$, 11.24 y 11.28\,h frente a 11.38\,h. La ventaja planificada de la búsqueda local sobre LS+R (6--7\,min en promedio) desaparece con $\sigma \ge 0.10$; su ventaja real es atender más vueltas.
+\end{itemize}

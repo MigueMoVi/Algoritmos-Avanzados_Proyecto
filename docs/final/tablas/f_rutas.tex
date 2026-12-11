@@ -1,0 +1,38 @@
+\begin{table}[H]
+\centering\small
+\caption{E4b: las cuatro heurísticas en las 35 rutas reales (4\,733 vueltas). $\Lmax$ medio por ruta; brecha frente a la cota de las vueltas atendidas; tiempo por ruta.}\label{tab:f-rutas}
+\begin{tabular}{llccccc}
+\toprule
+Tráfico & Alternativa & \makecell{No\\atendidas} & \makecell{$\Lmax$ medio\\(h)} & \makecell{Brecha media\\vs. cota (\%)} & \makecell{Tiempo\\medio (s)} & \makecell{Tiempo\\máx. (s)} \\
+\midrule
+T0 & LS & 87 & 9.147 & 10.3 & 0.01 & 0.02 \\
+ & LPT & 87 & 9.147 & 10.3 & 0.01 & 0.02 \\
+ & LS+R & 87 & 9.147 & 10.3 & 0.02 & 0.02 \\
+ & LS+R+BL & 82 & 9.147 & 10.2 & 0.75 & 1.85 \\
+\midrule
+T1 & LS & 155 & 8.957 & 13.6 & 0.01 & 0.02 \\
+ & LPT & 293 & 9.131 & 19.4 & 0.01 & 0.02 \\
+ & LS+R & 155 & 8.800 & 11.6 & 0.05 & 0.12 \\
+ & LS+R+BL & 107 & 8.701 & 8.7 & 7.89 & 22.37 \\
+\midrule
+T2 & LS & 255 & 9.866 & 14.2 & 0.01 & 0.03 \\
+ & LPT & 547 & 10.036 & 24.1 & 0.01 & 0.02 \\
+ & LS+R & 255 & 9.715 & 12.4 & 0.05 & 0.12 \\
+ & LS+R+BL & 207 & 9.598 & 9.7 & 7.29 & 32.89 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{E4b: aporte de la búsqueda local respecto de LS+R en las 35 rutas. Las reducciones de $\Lmax$ se calculan sobre las rutas en que ambas atienden las mismas vueltas.}\label{tab:f-bl}
+\begin{tabular}{lcccccc}
+\toprule
+Tráfico & \makecell{Rutas que\\recuperan\\vueltas} & \makecell{Vueltas\\recupe-\\radas} & \makecell{Rutas con\\igual $U$ y\\menor $\Lmax$} & \makecell{Reducción\\media de\\$\Lmax$ (min)} & \makecell{Reducción\\máxima\\(min)} & \makecell{Límite\\de tiempo\\alcanzado} \\
+\midrule
+T0 & 3 & 5 & 0 & 0.0 & 0.0 & 0 \\
+T1 & 23 & 48 & 12 & 20.4 & 35.5 & 0 \\
+T2 & 22 & 48 & 12 & 15.3 & 30.3 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}

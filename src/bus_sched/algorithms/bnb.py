@@ -220,7 +220,7 @@ def branch_and_bound(inst: Instance, profile: TrafficProfile, max_jobs: int = MA
     if inst.n > max_jobs:
         raise InstanceTooLarge(
             f"Ramificación y Poda admite hasta {max_jobs} vueltas por instancia "
-            f"(esta tiene {inst.n}); use --alg ls o --alg lpt para instancias grandes")
+            f"(esta tiene {inst.n}); use --alg lsr o --alg lsbl para instancias grandes")
     t0 = time.perf_counter()
     jobs = sorted(inst.jobs, key=lambda j: (j.r, j.nominal, j.id))
     caches = [dict() for _ in jobs]

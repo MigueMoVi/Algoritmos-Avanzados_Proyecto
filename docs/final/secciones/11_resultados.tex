@@ -1,0 +1,76 @@
+\section{Resultados}\label{sec:resultados}
+Todas las soluciones de todos los experimentos pasaron el validador sin violaciones. Las tablas de las subsecciones E1--E3 se generan desde los CSV de resultados con \texttt{experiments/export\_latex\_e2.py}; las de E4 y E5, con \texttt{experiments/export\_latex\_final.py}.
+
+\subsection{E1 y E3: rutas reales}\label{sec:e1}
+La familia de rutas reales de E3 vuelve a resolver las 35 rutas con LS y LPT y agrega LS+R. Los valores de LS y LPT coinciden exactamente con los del experimento E1 de la Entrega 1 (vueltas no atendidas, $\Lmax$, brecha y desbalance), lo que confirma que los cambios del segundo periodo no alteraron esas heurísticas.
+
+\input{tablas/e3_rutas}
+
+\begin{itemize}
+  \item \textbf{Sin tráfico}, las tres heurísticas obtienen el mismo resultado: las vueltas de una ruta duran lo mismo, el orden de LPT coincide con el de LS y no hay retrasos que acorten el viaje.
+  \item \textbf{Con tráfico, LS supera a LPT}: deja aproximadamente la mitad de vueltas sin atender (155 frente a 293 en T1, 53\,\%; 255 frente a 547 en T2, 47\,\%) y su desbalance es menor. En T2, LS deja menos vueltas sin atender que LPT en 31 de las 35 rutas.
+  \item \textbf{LS+R mejora a LS en las 35 rutas} con T1 y con T2, sin cambiar las vueltas atendidas: $\Lmax$ baja en promedio 9.4\,min por ruta en T1 y 9.1\,min en T2 (hasta 16.0\,min en RTU-04 con T1), y la brecha media frente a la cota pasa de 13.6\,\% a 11.6\,\% en T1 y de 14.2\,\% a 12.4\,\% en T2.
+  \item \textbf{Costo}: LS resuelve las 35 rutas en unos 0.5\,s; LS+R, en unos 1.9\,s.
+\end{itemize}
+
+\salida{rti01_lsr.txt}{LS+R sobre RTI-01 con tráfico T1 (con LS: $\Lmax = 7.772$\,h y brecha de 10.0\,\%).}{sal:rti01}
+
+\subsection{E2: alternativas frente al óptimo en instancias pequeñas}\label{sec:e2}
+\input{tablas/e2_resumen}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_E2_optimalidad.png}
+\caption{E2: instancias en que cada heurística alcanza el óptimo y brecha media de $\Lmax$ frente al óptimo.}\label{fig:e2}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Sin tráfico}, las heurísticas alcanzan el óptimo en 35 de 36 instancias; la excepción es el fragmento de RTI-02, donde dejan una vuelta sin atender.
+  \item \textbf{Con tráfico}, LS y LPT no alcanzan el óptimo en ninguna instancia. LS queda en promedio 6.4\,\% (T1) y 5.5\,\% (T2) por encima del óptimo en $\Lmax$ y deja sin atender 6 y 14 vueltas que el óptimo atiende.
+  \item \textbf{LS+R reduce la brecha a menos de la mitad}: 2.2\,\% en T1 y 1.6\,\% en T2 (máximos de 6.1\,\% y 5.0\,\%), y alcanza el óptimo en 5 instancias por escenario. Como conserva la asignación de LS, pierde las mismas vueltas que LS: la brecha restante se debe a la asignación, no a las horas de salida.
+  \item \textbf{Equivalencia}: B\&B y la fuerza bruta obtienen el mismo óptimo en los 90 casos comparados (30 instancias diminutas $\times$ 3 escenarios, malla de 5\,min), sin violaciones.
+\end{itemize}
+
+\input{tablas/e2_tiempos}
+
+\subsection{E3: calidad según saturación y tráfico}\label{sec:e3-calidad}
+\input{tablas/e3_calidad}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_E3_calidad.png}
+\caption{E3, calidad: vueltas no atendidas y brecha de $\Lmax$ según tráfico y vueltas por bus (media de 10 instancias de 100 vueltas).}\label{fig:e3-calidad}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{La saturación domina las vueltas no atendidas}: con 3 vueltas por bus casi todas se atienden; con 6, LS deja en promedio 12.4 (T1) y 19.7 (T2) de 100 sin atender.
+  \item \textbf{LS atiende más vueltas que LPT en las nueve condiciones}; con 6 vueltas por bus, LPT deja aproximadamente el doble sin atender (24.5 frente a 12.4 en T1).
+  \item \textbf{LS+R reduce la brecha en todas las condiciones con tráfico} (por ejemplo, de 16.2\,\% a 13.7\,\% con T1 y 4.4 vueltas por bus) y no cambia nada sin tráfico.
+\end{itemize}
+
+\subsection{E3: escalabilidad y método exacto}
+Los resultados de costo (tiempo, memoria, evaluaciones de $p_j(s)$ y nodos) se presentan junto con el análisis de complejidad, en la sección~\ref{sec:complejidad-empirica}.
+
+\input{secciones/11b_resultados_finales}
+
+\subsection{Contraste con las hipótesis}
+\begin{table}[H]
+\centering\small
+\caption{Contraste de las hipótesis con los resultados.}\label{tab:contraste}
+\begin{tabularx}{\textwidth}{L{1.0cm}YL{2.6cm}}
+\toprule
+Hip. & Resultado & Estado \\
+\midrule
+H1 & Idénticos en T0; LS deja menos vueltas sin atender que LPT en T1 y T2 (155 frente a 293; 255 frente a 547) & Se cumple \\
+H2 & Óptimo en 35/36 sin tráfico; 0/36 con tráfico (brecha media de 5.5--6.4\,\%) & Se cumple \\
+H3 & LS+R baja la brecha de 6.4\,\% a 2.2\,\% (T1) en instancias pequeñas y $\Lmax$ en las 35 rutas, con las mismas vueltas & Se cumple \\
+H4 & Pendientes de 2.00 (tiempo) y 2.01 (evaluaciones) en LS y LPT; memoria 1.08--1.10; LS+R converge al orden de LS & Se cumple; LS+R con pendiente 1.52 en el rango medido \\
+H5 & Nodos y tiempo crecen exponencialmente, más rápido con más buses & Se cumple \\
+H6 & No atendidas crecen con la saturación y con la congestión generalizada (T2); el perfil normalizado T1 no las aumenta respecto de T0; LS $\ge$ LPT en las 9 condiciones; LS+R mejora siempre con tráfico & Se cumple parcialmente \\
+H7 & LS+R+BL nunca peor que LS+R; óptimo en 13 y 16 de 46 instancias con tráfico (LS+R: 5); vueltas perdidas de 10 a 1 (T1) y de 16 a 0 (T2) & Se cumple \\
+H8 & Con tráfico recupera vueltas o reduce $\Lmax$ en 35 de 35 rutas (T1) y 34 de 35 (T2); mediana de 5--7\,s por ruta & Se cumple \\
+H9 & Entre 50 y 400 vueltas, pendiente 2.44 en tiempo frente a 1.51 de LS+R; iteraciones con pendiente 1.74; con 800 vueltas alcanza el límite de 600\,s & Se cumple \\
+H10 & El deterioro crece con $\sigma$; el factor común del día agrega poco; LS+R y LS+R+BL tienen más vueltas tardías y horas extra que LS, pero menor carga máxima real & Se cumple; el factor del día influye poco \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -29,7 +29,7 @@ python -m venv .venv
 pip install -r requirements.txt
 pip install -e .
 python -m bus_sched build         # genera data/instances/*.json y data/traffic/*.json
-python -m pytest -q               # comprobación: 346 aprobadas, 2 omitidas (CP-SAT y captura de la GUI)
+python -m pytest -q               # comprobación: 432 aprobadas, 2 omitidas (CP-SAT y captura de la GUI)
 pip install -e ".[gl]"            # opcional: interfaz gráfica (python -m bus_sched gui)
 ```
 
@@ -83,6 +83,8 @@ docs/                          informes LaTeX, manual técnico, plan de aprendiz
 | `metrics` | `Schedule`, perfil | dict de métricas | `compute_metrics`, `lower_bound` |
 | `viz` | `Schedule`, perfil | PNG | `gantt` |
 | `cli` | argumentos | consola, CSV, PNG | `main` |
+| `modelo` | `Schedule`, perfil | evaluación de R1–R7, objetivo, alteraciones | `MODELO`, `evaluar_restricciones`, `correspondencia` |
+| `simulation` | `Schedule`, perfil, σ, σ_día | métricas de robustez (media y p95) | `simulate` |
 | `servicio` | parámetros de la interfaz | `Resultado`, barras del Gantt, CSV | `cargar_instancia`, `resolver`, `simular`, `barras_gantt`, `exportar_csv` |
 | `ui_gl.app` | opciones de `gui` | ventana OpenGL, PNG (`--captura`) | `main` |
 
@@ -94,6 +96,7 @@ y se registran en `ALGORITHMS`; así comparten lectura, validación, métricas y
 | `ls` | LS | heurística | sin límite | orden por ventana; bus factible de menor carga; salida más temprana |
 | `lpt` | LPT | heurística | sin límite | orden por duración con tráfico, de mayor a menor |
 | `lsr` | LS+R | heurística | sin límite | asignación de LS; salidas reprogramadas de forma óptima en cada bus |
+| `lsbl` | LS+R+BL | heurística | sin límite | búsqueda local sobre LS+R: insertar, expulsar, reubicar e intercambiar vueltas; cada bus con el frente de Pareto (límite de tiempo 20 s por defecto) |
 | `bnb` | BnB | exacto | hasta 14 vueltas | ramificación sobre la asignación; frente de Pareto por bus |
 | `fb` | FB | referencia | hasta 6 vueltas | enumeración completa (verificación) |
 | `cpsat` | CP-SAT | referencia | hasta 20 vueltas | prototipo opcional con OR-Tools |
@@ -112,6 +115,8 @@ y se registran en `ALGORITHMS`; así comparten lectura, validación, métricas y
 | `run` | `--route` o `--instance`, `--alg`, `--traffic`, `--out`, `--gantt`, `--time-limit`, `--step` | métricas, validación, CSV, Gantt |
 | `compare` | `--route` o `--instance`, `--algs`, `--traffic`, `--detail`, `--out`, `--time-limit`, `--step` | tabla comparativa y verificaciones |
 | `demo` | `--traffic`, `--algs` | ejemplo manual |
+| `modelo` | `--route` o `--instance`, `--alg`, `--traffic`, `--out` | modelo, R1–R7, objetivo y alteraciones; JSON en `results/modelo_*.json` |
+| `simulate` | `--route` o `--instance`, `--alg`, `--traffic`, `--sigma`, `--sigma-dia`, `--reps`, `--seed` | robustez del plan (JSON) |
 | `gui` | `--ruta`, `--instancia`, `--trafico`, `--algs`, `--pestana`, `--gantt`, `--simular`, `--captura`, `--ancho`, `--alto` | interfaz gráfica (requiere `imgui-bundle`) |
 
 * `--traffic`: `T0` (sin tráfico), `T1` (normalizado), `T2` (pesimista) o la ruta de un JSON de perfil.
@@ -197,6 +202,10 @@ Las categorías se asignan automáticamente en `tests/conftest.py` según el nom
 | `experiments/run_e2.py` | E2: heurísticas frente al óptimo en instancias pequeñas | `results/E2_*.csv`, `fig_E2_*.png` |
 | `experiments/run_e3.py --piloto` | piloto del diseño definitivo (validez, coherencia, reproducibilidad) | `results/E3/piloto/` |
 | `experiments/run_e3.py` | E3: escalabilidad, método exacto, calidad, rutas reales | `results/E3/` |
+| `experiments/run_final.py --piloto` | piloto de los experimentos definitivos (14 controles) | `results/FINAL/piloto/` |
+| `experiments/run_final.py` | E4 (óptimo, rutas, escalabilidad de la búsqueda local) y E5 (robustez) | `results/FINAL/` |
+| `experiments/export_latex_final.py` | tablas y figuras del informe final desde los CSV | `docs/final/tablas/`, `docs/final/figuras/` |
+| `experiments/validacion_final.py` | pruebas por categoría con conteo y tiempo | `results/FINAL/validacion_final.csv` |
 | `experiments/build_excel.py` | Excel de resultados | `results/Tabla_35_Rutas_Entrega1.xlsx` |
 
 El diseño de E3 (tamaños, semillas, repeticiones, escenarios) está en `experiments/config_e3.json`.
@@ -221,6 +230,10 @@ python experiments\run_experiments.py      # ~10 s
 python experiments\run_e2.py               # ~3-4 min
 python experiments\run_e3.py --piloto      # ~10 s
 python experiments\run_e3.py               # ~10-20 min
+python experiments\run_final.py --piloto    # piloto de E4 y E5
+python experiments\run_final.py             # E4 y E5
+python experiments\export_latex_final.py
+python experiments\validacion_final.py
 python experiments\build_excel.py
 ```
 

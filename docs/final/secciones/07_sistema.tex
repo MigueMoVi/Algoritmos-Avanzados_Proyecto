@@ -1,0 +1,176 @@
+\section{Diseño e implementación del sistema}\label{sec:sistema}
+
+\subsection{Arquitectura}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/fig_integracion.png}
+\caption{Arquitectura del sistema integrado: entradas, interfaz común, alternativas de solución y módulos compartidos.}\label{fig:integracion}
+\end{figure}
+
+El flujo es el mismo para todas las instancias y alternativas: lectura (Excel, JSON o generador) $\to$ validación de la instancia $\to$ resolución con el algoritmo elegido $\to$ validación independiente de la solución $\to$ métricas, CSV y diagramas. El código está en el repositorio del grupo, \href{https://github.com/MigueMoVi/Algoritmos-Avanzados_Proyecto}{\texttt{github.com/MigueMoVi/Algoritmos-Avanzados\_Proyecto}}.
+
+\begin{lstlisting}
+Algoritmos-Avanzados_Proyecto/
+|-- src/bus_sched/       timeutil · traffic · model · builder · validator · metrics · viz · cli
+|   |                    modelo (modelo explícito) · simulation (robustez) · servicio
+|   |-- algorithms/      __init__ (interfaz común) · greedy (LS, LPT) · retime (LS+R)
+|   |                    local_search (LS+R+BL) · bnb (B&B) · reference (fuerza bruta)
+|   |                    cpsat (prototipo opcional)
+|   `-- ui_gl/           app (interfaz gráfica OpenGL + Dear ImGui, opcional)
+|-- tests/               434 pruebas en 16 archivos, organizadas por categorías
+|-- experiments/         run_experiments (E1) · run_e2 (E2) · run_e3 + config_e3.json (E3)
+|                        run_final + config_final.json (E4, E5) · export_latex_* · figuras
+|-- data/                raw/ (Excel, 35 rutas) · instances/ (JSON) · traffic/ (perfiles JSON)
+|-- results/             E1_*.csv · E2_*.csv · E3/ · FINAL/ · figuras · Excel
+`-- docs/                manual_tecnico.md · final/ (este informe) · entrega2/ · plan · bitácoras
+\end{lstlisting}
+
+\subsection{Módulos}
+\begin{table}[H]
+\centering\small
+\caption{Módulos del paquete \texttt{bus\_sched}.}\label{tab:modulos}
+\begin{tabularx}{\textwidth}{L{4.6cm}Y}
+\toprule
+Módulo & Responsabilidad \\
+\midrule
+\texttt{timeutil.py} & Conversión HH:MM $\leftrightarrow$ minutos con validación estricta. \\
+\texttt{traffic.py} & Perfiles T0/T1/T2, $p_j(s)$ y su mínimo exacto en una ventana. \\
+\texttt{model.py} & Vueltas, buses, instancia (lectura y validación), línea de tiempo por bus y solución. \\
+\texttt{builder.py} & Excel $\to$ instancias, instancia manual, instancias aleatorias y fragmentos de rutas reales. \\
+\texttt{algorithms/\_\_init\_\_.py} & Registro \texttt{ALGORITHMS} y función común \texttt{solve}. \\
+\texttt{algorithms/greedy.py} & List Scheduling y LPT. \\
+\texttt{algorithms/retime.py} & LS+R: reprogramación de salidas por bus. \\
+\texttt{algorithms/local\_search.py} & LS+R+BL: búsqueda local sobre la asignación con evaluación exacta de cada bus. \\
+\texttt{algorithms/bnb.py} & Ramificación y Poda y frentes de Pareto (\texttt{BusFront}). \\
+\texttt{algorithms/reference.py} & Fuerza bruta (referencia). \\
+\texttt{validator.py} & Verificación independiente de las siete restricciones. \\
+\texttt{modelo.py} & Modelo computacional declarado como datos, evaluación de R1--R7 con su fórmula, alteraciones y correspondencia con el código. \\
+\texttt{simulation.py} & Simulación Monte Carlo de la ejecución de un plan (robustez). \\
+\texttt{metrics.py} & $\Lmax$, cota inferior, brecha, desbalance, utilización, saturación. \\
+\texttt{viz.py}, \texttt{cli.py} & Diagramas de Gantt y línea de comandos (\texttt{python -m bus\_sched}). \\
+\texttt{servicio.py} & Capa sin interfaz para la interfaz gráfica: carga de instancias, resolución (la misma función \texttt{compare} de la CLI), simulación, datos del Gantt y exportación CSV. \\
+\texttt{ui\_gl/app.py} & Interfaz gráfica de escritorio con OpenGL y Dear ImGui (\texttt{python -m bus\_sched gui}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Interfaz común para seleccionar y ejecutar algoritmos}
+Todas las alternativas tienen la firma \texttt{función(instancia, perfil) -> Schedule} y se registran en \texttt{ALGORITHMS} con su nombre, tipo y tamaño máximo. \texttt{solve(instancia, alg, perfil)} es el único punto de entrada que usan la línea de comandos, los experimentos y las pruebas. Así, una alternativa nueva (como LS+R+BL en el tercer periodo) se integra registrándola, sin modificar la lectura, la validación, las métricas ni las salidas.
+
+\salida{algorithms.txt}{Alternativas disponibles en la interfaz común.}{sal:algs}
+
+\begin{table}[H]
+\centering\small
+\caption{Comandos del sistema.}\label{tab:comandos}
+\begin{tabularx}{\textwidth}{L{6.0cm}Y}
+\toprule
+Comando & Función \\
+\midrule
+\texttt{build} & Genera las 35 instancias JSON y los perfiles desde el Excel. \\
+\texttt{generate --n --m --seed} & Instancia nueva reproducible. \\
+\texttt{generate --from-route --first --every --buses} & Fragmento de una ruta real. \\
+\texttt{run --alg ls|lpt|lsr|lsbl|bnb|fb} & Resuelve una instancia: métricas, validación, CSV y Gantt. \\
+\texttt{compare --algs ls,lpt,lsr,lsbl,bnb} & Resuelve la misma instancia con varias alternativas y verifica sus relaciones. \\
+\texttt{modelo --alg} & Muestra el modelo, evalúa R1--R7 y la función objetivo y verifica la correspondencia con el código (sección~\ref{sec:modelo-verif}). \\
+\texttt{simulate --sigma --sigma-dia --reps} & Robustez del plan por Monte Carlo (sección~\ref{sec:sim}). \\
+\texttt{demo}, \texttt{profiles}, \texttt{algorithms} & Ejemplo manual, perfiles de tráfico, lista de alternativas. \\
+\texttt{gui} & Abre la interfaz gráfica OpenGL (sección~\ref{sec:gui}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Interfaz gráfica con OpenGL y Dear ImGui}\label{sec:gui}
+Para la demostración y para explorar instancias sin escribir comandos, el sistema incluye una interfaz gráfica de escritorio construida con \textbf{Dear ImGui} sobre \textbf{OpenGL~3} (paquete \texttt{imgui-bundle}, que reúne Dear ImGui, ImPlot y GLFW). Se abre con \texttt{python -m bus\_sched gui} o con el comando \texttt{bus-sched-gui}, en Linux, Windows o macOS. Es opcional: se instala con \texttt{pip install -e ".[gl]"}, y sin ese paquete el resto del sistema funciona igual y el comando \texttt{gui} indica cómo instalarlo.
+
+\textbf{Diseño.} La interfaz solo dibuja: todo el trabajo pasa por \texttt{servicio.py}, que llama a las mismas funciones que la línea de comandos (\texttt{solve}, \texttt{validate}, \texttt{compute\_metrics}, \texttt{compare} y \texttt{simulate}). Por eso la interfaz y la CLI dan siempre los mismos resultados, y esa capa se prueba con pytest sin abrir ventanas (sección~\ref{sec:pruebas}). Ningún algoritmo se modificó. La resolución se ejecuta en un hilo aparte para que la ventana siga respondiendo mientras B\&B busca el óptimo. Dear ImGui es una interfaz de \emph{modo inmediato}: en cada cuadro se vuelve a dibujar todo a partir del estado actual, lo que mantiene el código corto y sin sincronización entre controles.
+
+\textbf{Uso.} El panel izquierdo elige la instancia (ruta real, instancia manual, fragmento de ruta, instancia aleatoria o archivo JSON), el perfil de tráfico (con su gráfico) y los algoritmos; los que no admiten el tamaño de la instancia se desactivan con el motivo. El panel derecho tiene cinco pestañas: \emph{Comparación} (la misma tabla y verificaciones de \texttt{compare}, más un gráfico de $\Lmax$ frente a la cota inferior), \emph{Gantt} (programa de cada bus con las franjas de congestión al fondo, zoom, desplazamiento, detalle de cada vuelta al pasar el mouse y dos algoritmos uno sobre otro), \emph{Asignaciones} (tabla por bus y exportación a CSV), \emph{Robustez} (la simulación Monte Carlo con $\sigma$, $\sigma_d$ y réplicas ajustables) e \emph{Instancia} (vueltas, ventanas y turnos de almuerzo).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/gui_comparacion.png}
+\caption{Interfaz gráfica: comparación de las alternativas sobre la instancia manual con tráfico T2. Los valores coinciden con los de la sección~\ref{sec:manual-todas}.}\label{fig:gui-comparacion}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figuras/gui_gantt.png}
+\caption{Interfaz gráfica: Gantt de LS (arriba) y de B\&B (abajo) sobre la instancia manual con tráfico T2. B\&B cambia de bus J5, J7 y J8 y retrasa algunas salidas.}\label{fig:gui-gantt}
+\end{figure}
+
+\subsection{Simulación de robustez}\label{sec:sim}
+\texttt{simulation.py} ejecuta un plan fijo muchas veces con tiempos de viaje aleatorios. Cada bus recorre sus vueltas y su almuerzo en el orden planificado: sale a su hora o, si llegó tarde, en cuanto llega ($\tilde s_j = \max(s_j, \tilde C_{\text{anterior}})$), y la vuelta dura $\tilde p_j = p_j(\tilde s_j)\,\varepsilon_{\text{día}}\,\varepsilon_j$, con $\varepsilon_j \sim \text{LogNormal}(-\sigma^2/2, \sigma)$ propia de cada vuelta y $\varepsilon_{\text{día}} \sim \text{LogNormal}(-\sigma_d^2/2, \sigma_d)$ común a todo el día (correlación). Ambos factores tienen media 1, de modo que el ruido no alarga los viajes en promedio (Law, 2015). Por réplica se registran las vueltas que salen después de $d_j$, el retraso medio y máximo de salida, los almuerzos que empiezan después de $b_i$, los buses que terminan después de las 22:00 y la carga máxima realizada; se informan la media y el percentil 95. Sin ruido, la simulación reproduce exactamente el plan (prueba automatizada).
+
+\subsection{Formatos y dependencias}
+Las instancias se guardan en JSON con horas HH:MM y duraciones en minutos; los perfiles de tráfico, en JSON con franjas (inicio, fin, factor). Cada ejecución produce un CSV con una fila por vuelta (ruta, vuelta, bus o \texttt{NO\_ASIGNADO}, ventana, salida, llegada, duración con tráfico y duración base). Los experimentos producen CSV con una fila por instancia, algoritmo y escenario, y un archivo \texttt{metadatos.json} con la configuración y el entorno (sección~\ref{sec:diseno-exp}). El formato completo está en el manual técnico (\texttt{docs/manual\_tecnico.md}).
+
+\begin{lstlisting}
+{"route": "RTI-01", "company": "E.T. SAYLLA S.A.", "day_start": "06:00", "day_end": "22:00",
+ "buses": [{"id": "RTI-01-B1", "lunch_r": "10:30", "lunch_d": "11:30", "lunch_min": 120}, ...],
+ "jobs":  [{"id": "RTI-01-J001", "base_min": 148.8, "r": "06:00", "d": "06:15", "nominal": "06:00"}, ...]}
+\end{lstlisting}
+
+Dependencias: Python $\ge$ 3.10 (3.11 o superior para la interfaz gráfica), pandas, openpyxl, matplotlib y pytest (\texttt{requirements.txt}); OR-Tools e \texttt{imgui-bundle} (interfaz gráfica) son opcionales. Ningún archivo depende de rutas absolutas.
+
+\subsection{Manejo de entradas inválidas}\label{sec:invalidas}
+Antes de resolver, toda entrada se valida. Los errores se informan con un mensaje claro, sin trazas internas de Python, y el programa termina con código de salida 2. Si una instancia tiene varios problemas, se listan juntos (hasta 15, con el número de los restantes).
+
+\begin{table}[H]
+\centering\small
+\caption{Entradas inválidas consideradas.}\label{tab:invalidas}
+\begin{tabularx}{\textwidth}{L{5.0cm}Y}
+\toprule
+Entrada & Respuesta \\
+\midrule
+Archivo inexistente, JSON mal formado o no UTF-8 & Se indica el archivo y, si aplica, la línea y la columna \\
+Campos faltantes o vacíos (\texttt{route}, \texttt{buses}, \texttt{jobs}, \texttt{id}, \texttt{base\_min}, \texttt{r}, \texttt{d}, \ldots) & Se indica el campo y la vuelta o bus \\
+Horas mal escritas o fuera de rango (\texttt{8h}, \texttt{25:00}, \texttt{07:75}) & Formato esperado HH:MM \\
+Números no válidos o no positivos en \texttt{base\_min} & Se rechaza la vuelta \\
+Ventana invertida ($r_j > d_j$) o vuelta que no cabe en la jornada & Se rechaza la vuelta \\
+Flota vacía, identificadores repetidos, almuerzo inválido & Se rechaza la instancia \\
+Ruta, perfil de tráfico o algoritmo desconocidos & Se listan las opciones válidas \\
+Instancia demasiado grande para B\&B o la fuerza bruta & Se indica el límite y se sugiere LS o un fragmento \\
+Parámetros no positivos (\texttt{--n}, \texttt{--m}, \texttt{--step}) & Se indica el parámetro \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\salida{invalidas.txt}{Respuesta del sistema ante entradas inválidas.}{sal:invalid}
+
+
+\subsection{Correspondencia entre pseudocódigo y código}
+\begin{table}[H]
+\centering\small
+\caption{Ubicación de cada algoritmo en el código.}\label{tab:correspondencia}
+\begin{tabularx}{\textwidth}{L{4.4cm}YL{2.6cm}}
+\toprule
+Pseudocódigo & Función & Archivo, línea \\
+\midrule
+Alg.~\ref{alg:tiempo} \textsc{TiempoViaje} & \texttt{TrafficProfile.travel\_time} & \texttt{traffic.py}, 91 \\
+Alg.~\ref{alg:hueco} \textsc{BuscarHueco} & \texttt{BusTimeline.find\_slot}, \texttt{\_lunch\_fits} & \texttt{model.py}, 322, 304 \\
+Alg.~\ref{alg:greedy} LS y LPT & \texttt{greedy\_schedule}, \texttt{list\_scheduling}, \texttt{lpt} & \texttt{greedy.py}, 31, 58, 63 \\
+Alg.~\ref{alg:lsr} LS+R & \texttt{ls\_retime}, \texttt{retime\_schedule} & \texttt{retime.py}, 73, 38 \\
+Alg.~\ref{alg:bl} LS+R+BL & \texttt{ls\_retime\_local}, \texttt{local\_search}, \texttt{movimiento} & \texttt{local\_search.py}, 235, 84, 145 \\
+\textsc{ProgramaOptimo} & \texttt{\_Evaluador.bus} & \texttt{local\_search.py}, 62 \\
+Alg.~\ref{alg:bnb} \textsc{RyP}, \textsc{Ramificar} & \texttt{branch\_and\_bound}, \texttt{rec} & \texttt{bnb.py}, 218, 255 \\
+Alg.~\ref{alg:frente} \textsc{ExpandirFrente}, \textsc{Pareto} & \texttt{BusFront.add}, \texttt{\_pareto} & \texttt{bnb.py}, 153, 195 \\
+Fuerza bruta & \texttt{brute\_force} & \texttt{reference.py}, 28 \\
+Validador & \texttt{validate} & \texttt{validator.py}, 16 \\
+Modelo y correspondencia & \texttt{evaluar\_restricciones}, \texttt{alteraciones}, \texttt{correspondencia} & \texttt{modelo.py}, 91, 155, 203 \\
+Simulación & \texttt{simulate} & \texttt{simulation.py}, 42 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Decisiones técnicas}
+\begin{enumerate}
+  \item \textbf{Tiempo continuo en minutos} (\texttt{float}); HH:MM solo en entrada y salida.
+  \item \textbf{Almuerzo flexible con invariante}: una vuelta solo se acepta si después el almuerzo todavía cabe; se ubica al final en su inicio factible más temprano.
+  \item \textbf{Malla de 1 minuto} para las salidas retrasadas en B\&B, LS+R y la fuerza bruta, la misma resolución de las horas de las instancias.
+  \item \textbf{Separar asignación y horario} en LS+R: reprogramar después de asignar conserva las vueltas atendidas; retrasar durante la asignación las reducía.
+  \item \textbf{Búsqueda local con evaluación exacta por bus}: la búsqueda decide qué vueltas hace cada bus y el frente de Pareto decide las salidas; una caché evita reevaluar conjuntos repetidos, y un límite de tiempo garantiza la respuesta.
+  \item \textbf{Modelo declarado como datos}: los componentes del modelo y sus referencias al código están en \texttt{modelo.py}; una prueba comprueba que las referencias existen, así que la tabla de correspondencia no puede quedar desactualizada sin que falle una prueba.
+  \item \textbf{Validación independiente}: el validador recalcula todo desde la instancia y el perfil y no usa estructuras de los algoritmos.
+  \item \textbf{Errores de usuario con código 2} y mensaje claro; \textbf{errores de verificación con código 1}.
+  \item \textbf{Determinismo}: todos los desempates son explícitos (carga, salida, índice), así que la misma entrada produce siempre el mismo programa; las instancias aleatorias usan semillas fijas.
+\end{enumerate}

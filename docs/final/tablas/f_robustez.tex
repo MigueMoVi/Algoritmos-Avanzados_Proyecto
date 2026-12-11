@@ -1,0 +1,41 @@
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\caption{E5: robustez de los planes en las 35 rutas (media de las rutas; 200 réplicas por ruta, semilla 2026).}\label{tab:f-robustez}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Escenario & Plan & \makecell{Salen\\tarde (\%)} & \makecell{Retraso\\medio (min)} & \makecell{Retraso\\máx. (min)} & \makecell{Almuerzo\\tarde (\%)} & \makecell{Horas\\extra (\%)} & \makecell{$\Lmax$\\plan (h)} & \makecell{$\Lmax$\\real (h)} \\
+\midrule
+\makecell[l]{T1, $\sigma=0.05$} & LS & 4.06 & 0.75 & 14.4 & 1.92 & 0.01 & 8.96 & 9.21 \\
+ & LS+R & 5.56 & 0.68 & 13.8 & 2.63 & 0.01 & 8.80 & 9.02 \\
+ & LS+R+BL & 5.36 & 0.80 & 14.8 & 2.80 & 0.01 & 8.70 & 9.00 \\
+\midrule
+\makecell[l]{T1, $\sigma=0.10$} & LS & 5.86 & 1.63 & 30.3 & 3.67 & 0.16 & 8.96 & 9.55 \\
+ & LS+R & 7.18 & 1.52 & 29.3 & 4.48 & 0.45 & 8.80 & 9.35 \\
+ & LS+R+BL & 7.46 & 1.80 & 31.5 & 4.70 & 0.62 & 8.70 & 9.35 \\
+\midrule
+\makecell[l]{T1, $\sigma=0.20$} & LS & 8.47 & 3.94 & 68.1 & 7.40 & 1.61 & 8.96 & 10.32 \\
+ & LS+R & 9.85 & 3.71 & 66.1 & 8.45 & 3.21 & 8.80 & 10.13 \\
+ & LS+R+BL & 10.94 & 4.37 & 71.6 & 9.44 & 4.23 & 8.70 & 10.15 \\
+\midrule
+\makecell[l]{T1, $\sigma=0.10$\\$\sigma_d=0.05$} & LS & 6.17 & 1.95 & 31.5 & 4.19 & 0.36 & 8.96 & 9.54 \\
+ & LS+R & 7.46 & 1.82 & 30.4 & 4.99 & 0.78 & 8.80 & 9.34 \\
+ & LS+R+BL & 8.05 & 2.20 & 33.1 & 5.47 & 1.17 & 8.70 & 9.37 \\
+\midrule
+\makecell[l]{T2, $\sigma=0.05$} & LS & 5.78 & 1.09 & 18.2 & 2.29 & 0.19 & 9.87 & 10.17 \\
+ & LS+R & 7.40 & 0.95 & 16.8 & 2.97 & 0.92 & 9.72 & 9.99 \\
+ & LS+R+BL & 6.98 & 1.05 & 17.5 & 3.82 & 1.22 & 9.60 & 9.95 \\
+\midrule
+\makecell[l]{T2, $\sigma=0.10$} & LS & 8.28 & 2.39 & 38.5 & 4.58 & 0.97 & 9.87 & 10.55 \\
+ & LS+R & 9.75 & 2.14 & 36.1 & 5.36 & 2.75 & 9.72 & 10.38 \\
+ & LS+R+BL & 9.64 & 2.37 & 37.6 & 6.50 & 3.85 & 9.60 & 10.37 \\
+\midrule
+\makecell[l]{T2, $\sigma=0.20$} & LS & 11.76 & 5.72 & 85.6 & 9.13 & 4.72 & 9.87 & 11.38 \\
+ & LS+R & 13.32 & 5.22 & 81.7 & 10.22 & 7.87 & 9.72 & 11.24 \\
+ & LS+R+BL & 13.78 & 5.76 & 85.1 & 11.90 & 9.48 & 9.60 & 11.28 \\
+\midrule
+\makecell[l]{T2, $\sigma=0.10$\\$\sigma_d=0.05$} & LS & 8.88 & 2.93 & 40.5 & 5.37 & 1.77 & 9.87 & 10.55 \\
+ & LS+R & 10.35 & 2.64 & 37.9 & 6.18 & 3.67 & 9.72 & 10.39 \\
+ & LS+R+BL & 10.36 & 2.94 & 39.6 & 7.43 & 4.91 & 9.60 & 10.38 \\
+\bottomrule
+\end{tabular}
+\end{table}
