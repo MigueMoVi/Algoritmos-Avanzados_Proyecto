@@ -91,118 +91,44 @@ Estos mecanismos se mantienen como referencia para etapas posteriores y **no for
 ## Estructura del proyecto
 
 ```text
-transporte-cusco-scheduling/
-│
-├── src/
-│   └── bus_sched/
-│       ├── traffic.py
-│       │   Perfiles de tráfico T0/T1/T2 y cálculo del tiempo de viaje.
-│       │
-│       ├── model.py
-│       │   Job, Bus, Instance, BusTimeline y Schedule.
-│       │
-│       ├── builder.py
-│       │   Construcción de instancias a partir del Excel y validación
-│       │   de los datos.
-│       │
-│       ├── algorithms/
-│       │   ├── greedy.py
-│       │   │   List Scheduling y LPT.
-│       │   │
-│       │   ├── __init__.py
-│       │   │   Interfaz común: registro ALGORITHMS y solve().
-│       │   │
-│       │   ├── bnb.py
-│       │   │   Ramificación y Poda exacta (segunda alternativa, Avance 5).
-│       │   │
-│       │   ├── reference.py
-│       │   │   Fuerza bruta: implementación de referencia para verificar.
-│       │   │
-│       │   └── cpsat.py
-│       │       Modelo CP-SAT (prototipo opcional, requiere ortools).
-│       │
-│       ├── simulation.py
-│       │   Simulación de robustez por Monte Carlo (etapa posterior).
-│       │
-│       ├── validator.py
-│       │   Verificación independiente de las restricciones.
-│       │
-│       ├── metrics.py
-│       │   Métricas de evaluación.
-│       │
-│       ├── viz.py
-│       │   Generación de diagramas de Gantt y visualizaciones.
-│       │
-│       └── cli.py
-│           Interfaz de línea de comandos.
-│
-├── tests/
-│   Pruebas automatizadas con pytest.
-│
+Algoritmos-Avanzados_Proyecto/
+├── src/bus_sched/
+│   ├── traffic.py          Perfiles de tráfico T0/T1/T2 y tiempo de viaje p_j(s) (FIFO).
+│   ├── model.py            Job, Bus, Instance, BusTimeline (bisect) y Schedule.
+│   ├── builder.py          Instancias desde el Excel de rutas, con validación de datos.
+│   ├── modelo.py           Modelo computacional explícito: R1–R7, objetivo y alteraciones.
+│   ├── validator.py        Verificación independiente de las restricciones.
+│   ├── metrics.py          Métricas (U, L_max, cota inferior, desbalance).
+│   ├── simulation.py       Simulación de Monte Carlo (variación por vuelta y del día).
+│   ├── servicio.py         Capa de servicio común para la CLI y la interfaz gráfica.
+│   ├── viz.py              Diagramas de Gantt.
+│   ├── cli.py              Comandos: run, compare, demo, modelo, simulate, generate, gui...
+│   ├── ui_gl/app.py        Interfaz gráfica OpenGL + Dear ImGui.
+│   └── algorithms/
+│       ├── __init__.py     Interfaz común: registro ALGORITHMS y solve().
+│       ├── greedy.py       List Scheduling (ls) y LPT (lpt).
+│       ├── retime.py       LS+R (lsr): reprogramación óptima de salidas por bus.
+│       ├── local_search.py LS+R+BL (lsbl): búsqueda local sobre la asignación.
+│       ├── bnb.py          Ramificación y Poda exacta (bnb) y frentes de Pareto (BusFront).
+│       ├── reference.py    Fuerza bruta (fb), referencia para verificar.
+│       └── cpsat.py        Prototipo CP-SAT (opcional, requiere ortools).
+├── tests/                  434 pruebas en 16 archivos y 9 categorías.
 ├── experiments/
-│   ├── run_experiments.py
-│   │   Ejecución del experimento E1.
-│   │
-│   ├── build_excel.py
-│   │   Generación del Excel de resultados.
-│   │
-│   ├── export_latex.py
-│   │   Generación de tablas y figuras para el informe.
-│   │
-│   ├── run_e2.py
-│   │   Experimento E2: LS y LPT frente al óptimo de B&B (Avance 5).
-│   │
-│   ├── fig_arquitectura.py
-│   │   Generación de la figura de arquitectura.
-│   │
-│   └── fig_integracion.py
-│       Figura de integración del sistema (Avance 5).
-│
-├── data/
-│   ├── raw/
-│   │   Excel base del proyecto.
-│   │
-│   ├── instances/
-│   │   Instancias JSON generadas por el sistema.
-│   │
-│   └── traffic/
-│       Perfiles de tráfico T0, T1 y T2.
-│
-├── results/
-│   Resultados experimentales, CSV, figuras y Excel.
-│
+│   ├── run_experiments.py, run_e2.py, run_e3.py   Experimentos E1, E2 y E3.
+│   ├── config_final.json, run_final.py             Experimentos definitivos E4 y E5.
+│   ├── validacion_final.py                         Pruebas por categoría.
+│   ├── export_latex_final.py, generar_salidas.py   Tablas, figuras y salidas del informe.
+│   └── build_excel.py, fig_*.py                    Excel de resultados y figuras.
+├── data/                   raw/ (Excel base), instances/ (JSON), traffic/ (perfiles).
+├── results/                E1 (CSV en la raíz), E3/ y FINAL/ (CSV, figuras, metadatos y controles).
 ├── docs/
-│   informe/ (Entrega 1), avance4/, avance5/, bitácoras y contribuciones.
-│
+│   ├── final/              Informe final (LaTeX y main.pdf).
+│   ├── entrega2/, informe/, avance4/, avance5/   Informes de entregas anteriores.
+│   ├── manual_tecnico.md, plan_aprendizaje.md, matriz_contribuciones.md
+│   └── bitacora/
 ├── pyproject.toml
 ├── requirements.txt
-├── README.md
-└── .gitignore
-
-## 1. Objetivo
-
-El proyecto modela la asignación de vueltas de buses a los buses de su propia ruta como un problema de asignación de trabajos en máquinas idénticas.
-
-- **Máquina:** un bus de la flota de una ruta.
-- **Trabajo:** una vuelta completa (origen → destino → origen).
-- **Tiempo de procesamiento:** duración de la vuelta, dependiente de la hora de salida mediante un perfil de tráfico.
-- **Ventana:** intervalo permitido para iniciar una vuelta.
-- **Jornada:** 06:00–22:00.
-- **Almuerzo:** período de 2 horas asociado a cada bus.
-- **Objetivo lexicográfico:** primero maximizar las vueltas atendidas y después minimizar la carga máxima por bus, `L_max`.
-
-La **Entrega 1** implementa y compara **List Scheduling (LS)** y **LPT (Longest Processing Time)**. Ramificación y Poda se implementó después como segunda alternativa (Avance 5). CP-SAT y la simulación de
-robustez se mantienen como prototipos.
-
-## 2. Requisitos
-
-- Windows 10/11.
-- PowerShell.
-- Python 3.10 o superior.
-- Git, si el proyecto se obtiene desde un repositorio.
-
-Versión utilizada para validar esta entrega:
-
+└── README.md
 ```text
 Python 3.11.9
 ```
@@ -888,6 +814,16 @@ python experiments/run_final.py                 # E4 (calidad y costo) y E5 (rob
 python experiments/export_latex_final.py        # tablas y figuras del informe final
 python experiments/validacion_final.py          # pruebas por categoría
 cd docs/final && latexmk -pdf main.tex          # informe final
+```
+
+Instalación en Linux o WSL (Ubuntu):
+
+```bash
+sudo apt install -y python3-venv python3-pip libgl1 libegl1      # OpenGL para la interfaz
+python3 -m venv .venv && source .venv/bin/activate              # crear el entorno en Linux, no reutilizar uno de Windows
+pip install -e ".[gl,dev]"
+python -m bus_sched build && python -m pytest -q                # 432 passed, 2 skipped
+sudo apt install -y latexmk texlive-latex-extra texlive-lang-spanish texlive-science   # para compilar docs/final
 ```
 
 Resultados en `results/FINAL/`: un CSV por familia (`optimo`, `rutas`, `escalabilidad_bl`, `robustez`),
