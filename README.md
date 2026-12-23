@@ -129,23 +129,57 @@ Algoritmos-Avanzados_Proyecto/
 ├── pyproject.toml
 ├── requirements.txt
 └── README.md
-```text
-Python 3.11.9
 ```
 
-## 3. Instalación completa en Windows PowerShell
+## 1. Modelo y alternativas
 
-### 3.1 Entrar a la carpeta del proyecto
+El proyecto modela la asignación de vueltas de buses a los buses de su propia ruta como un problema de asignación de trabajos en máquinas idénticas.
 
-```powershell
-cd "C:\ruta\al\proyecto\transporte-cusco-scheduling"
+- **Máquina:** un bus de la flota de una ruta.
+- **Trabajo:** una vuelta completa (origen → destino → origen).
+- **Tiempo de procesamiento:** duración de la vuelta, dependiente de la hora de salida mediante un perfil de tráfico.
+- **Ventana:** intervalo permitido para iniciar una vuelta.
+- **Jornada:** 06:00–22:00.
+- **Almuerzo:** período de 2 horas asociado a cada bus.
+- **Objetivo lexicográfico:** primero maximizar las vueltas atendidas y después minimizar la carga máxima por bus, `L_max`.
+
+Alternativas implementadas: **List Scheduling (LS)** y **LPT** (Entrega 1), **Ramificación y Poda** exacta y
+fuerza bruta de referencia (Avance 5), **LS+R** (Entrega 2) y **LS+R+BL** (entrega final). La simulación de
+robustez por Monte Carlo forma parte de la entrega final; CP-SAT se mantiene como prototipo opcional.
+
+## 2. Requisitos
+
+- Ubuntu 22.04 o 24.04 (también Ubuntu en WSL 2 sobre Windows).
+- Python 3.10 o superior, con `python3-venv` y `python3-pip`.
+- Git, si el proyecto se obtiene desde el repositorio.
+- Opcional: OpenGL ≥ 3.3 para la interfaz gráfica (sección 24) y TeX Live para compilar los informes (sección 15).
+
+```bash
+sudo apt update
+sudo apt install -y python3 python3-venv python3-pip git
+python3 --version
 ```
+
+La Entrega 1 se validó en Windows con Python 3.11.9; la versión final se validó en Ubuntu con Python 3.13.
+
+## 3. Instalación completa en Ubuntu
+
+### 3.1 Obtener el proyecto y entrar a la carpeta
+
+```bash
+git clone https://github.com/MigueMoVi/Algoritmos-Avanzados_Proyecto.git
+cd Algoritmos-Avanzados_Proyecto
+```
+
+Si el proyecto ya está en Windows y se usa WSL, se puede trabajar desde la misma carpeta
+(por ejemplo `cd /mnt/c/Users/<usuario>/.../Algoritmos-Avanzados_Proyecto`), aunque es más rápido copiarlo a
+la carpeta personal de Ubuntu (`~`).
 
 Comprobar:
 
-```powershell
-Get-Location
-Get-ChildItem
+```bash
+pwd
+ls
 ```
 
 La carpeta raíz debe contener, entre otros:
@@ -162,34 +196,31 @@ requirements.txt
 README.md
 ```
 
-### 3.2 Comprobar Python
+### 3.2 Crear el entorno virtual
 
-```powershell
-python --version
+```bash
+python3 -m venv .venv
 ```
 
-### 3.3 Crear el entorno virtual
+Si la carpeta trae una `.venv` creada desde Windows, no sirve en Ubuntu: borrarla (`rm -rf .venv`) y crearla de nuevo.
 
-```powershell
-python -m venv .venv
-```
+### 3.3 Activar el entorno virtual
 
-### 3.4 Activar el entorno virtual
-
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
-.\.venv\Scripts\Activate.ps1
+```bash
+source .venv/bin/activate
 ```
 
 La consola debe mostrar:
 
 ```text
-(.venv) PS C:\...\transporte-cusco-scheduling>
+(.venv) usuario@equipo:~/Algoritmos-Avanzados_Proyecto$
 ```
 
-### 3.5 Instalar dependencias
+Con el entorno activado, `python` y `pip` apuntan a los del entorno. Para salir: `deactivate`.
 
-```powershell
+### 3.4 Instalar dependencias
+
+```bash
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 pip install -e .
@@ -197,19 +228,19 @@ pip install -e .
 
 ## 4. Verificar la instalación
 
-```powershell
+```bash
 python -c "import bus_sched; print(bus_sched.__file__)"
 ```
 
 Debe mostrar una ruta similar a:
 
 ```text
-...\transporte-cusco-scheduling\src\bus_sched\__init__.py
+.../Algoritmos-Avanzados_Proyecto/src/bus_sched/__init__.py
 ```
 
 Comprobar la ayuda:
 
-```powershell
+```bash
 python -m bus_sched -h
 ```
 
@@ -217,28 +248,18 @@ python -m bus_sched -h
 
 Ejecutar:
 
-```powershell
+```bash
 python -m bus_sched build
 ```
 
 Esto genera las instancias de las **35 rutas** y la instancia **DEMO**.
 
-Las instancias quedan en:
-
-```text
-data\instances\
-```
-
-Los perfiles de tráfico quedan en:
-
-```text
-data\traffic\
-```
+Las instancias quedan en `data/instances/` y los perfiles de tráfico en `data/traffic/`.
 
 Comprobar la cantidad:
 
-```powershell
-(Get-ChildItem data\instances -Filter *.json).Count
+```bash
+ls data/instances/*.json | wc -l
 ```
 
 Resultado esperado:
@@ -247,21 +268,15 @@ Resultado esperado:
 36
 ```
 
-Es decir:
+Es decir, 35 rutas + DEMO. Para listar las instancias:
 
-```text
-35 rutas + DEMO
-```
-
-Para listar las instancias:
-
-```powershell
-Get-ChildItem data\instances -Filter *.json | Select-Object -ExpandProperty BaseName
+```bash
+ls data/instances/*.json | xargs -n1 basename | sed 's/\.json$//'
 ```
 
 ## 6. Consultar los perfiles de tráfico
 
-```powershell
+```bash
 python -m bus_sched profiles
 ```
 
@@ -275,102 +290,56 @@ Los factores son supuestos experimentales del proyecto y no mediciones oficiales
 
 ## 7. Ejecutar la instancia manual
 
-```powershell
+```bash
 python -m bus_sched demo
 ```
 
-La DEMO permite comprobar LS, LPT y B&B sobre un caso pequeño de:
-
-```text
-3 buses
-8 vueltas
-```
-
+La DEMO permite comprobar los algoritmos sobre un caso pequeño de 3 buses y 8 vueltas.
 Por defecto usa el perfil T2. Se puede elegir el perfil y los algoritmos:
 
-```powershell
+```bash
 python -m bus_sched demo --traffic T0
 python -m bus_sched demo --traffic T2 --algs ls,lpt
 ```
 
 ## 8. Ejecutar List Scheduling (LS)
 
-### T0
-
-```powershell
+```bash
 python -m bus_sched run --route RTI-01 --alg ls --traffic T0
-```
-
-### T1
-
-```powershell
 python -m bus_sched run --route RTI-01 --alg ls --traffic T1
-```
-
-### T2
-
-```powershell
 python -m bus_sched run --route RTI-01 --alg ls --traffic T2
 ```
 
 Para generar un Gantt:
 
-```powershell
+```bash
 python -m bus_sched run --route RTI-01 --alg ls --traffic T1 --gantt
 ```
 
 ## 9. Ejecutar LPT
 
-### T0
-
-```powershell
+```bash
 python -m bus_sched run --route RTI-01 --alg lpt --traffic T0
-```
-
-### T1
-
-```powershell
 python -m bus_sched run --route RTI-01 --alg lpt --traffic T1
-```
-
-### T2
-
-```powershell
 python -m bus_sched run --route RTI-01 --alg lpt --traffic T2
 ```
 
 Para generar un Gantt:
 
-```powershell
+```bash
 python -m bus_sched run --route RTI-01 --alg lpt --traffic T1 --gantt
 ```
 
-## 10. Ejecutar las seis combinaciones sobre RTI-01
+## 10. Resultados de cada ejecución
 
-```powershell
-python -m bus_sched run --route RTI-01 --alg ls --traffic T0
-python -m bus_sched run --route RTI-01 --alg ls --traffic T1
-python -m bus_sched run --route RTI-01 --alg ls --traffic T2
-
-python -m bus_sched run --route RTI-01 --alg lpt --traffic T0
-python -m bus_sched run --route RTI-01 --alg lpt --traffic T1
-python -m bus_sched run --route RTI-01 --alg lpt --traffic T2
-```
-
-Los resultados individuales se guardan en:
+Los resultados individuales se guardan en `results/`, por ejemplo:
 
 ```text
-results\
+results/RTI-01_LS_T1.csv
+results/RTI-01_LPT_T1.csv
 ```
 
-Por ejemplo:
-
-```text
-results\RTI-01_LS_T1.csv
-results\RTI-01_LPT_T1.csv
-```
-
-Con `--gantt` también se genera el PNG correspondiente.
+Con `--gantt` también se genera el PNG correspondiente (`results/RTI-01_LS_T1.png`).
 
 Cada ejecución muestra métricas y valida las restricciones. Una solución válida muestra:
 
@@ -380,88 +349,50 @@ VALIDACIÓN: OK (0 violaciones)
 
 ## 11. Ejecutar el experimento completo de la Entrega 1
 
-Ejecutar:
-
-```powershell
-python experiments\run_experiments.py
+```bash
+python experiments/run_experiments.py
 ```
 
-El experimento procesa:
+El experimento procesa 35 rutas × 2 algoritmos (LS y LPT) × 3 perfiles de tráfico (T0, T1 y T2)
+= 210 ejecuciones, en unos segundos. Los resultados principales son:
 
 ```text
-35 rutas × 2 algoritmos × 3 perfiles de tráfico = 210 ejecuciones
-```
-
-Los algoritmos son:
-
-```text
-LS
-LPT
-```
-
-Los perfiles son:
-
-```text
-T0
-T1
-T2
-```
-
-Los resultados principales son:
-
-```text
-results\E1_35_rutas.csv
-results\E1_resumen.csv
+results/E1_35_rutas.csv
+results/E1_resumen.csv
 ```
 
 ## 12. Consultar el resumen
 
-```powershell
-Import-Csv results\E1_resumen.csv | Format-Table -AutoSize
+```bash
+python -c "import pandas as pd; print(pd.read_csv('results/E1_resumen.csv').to_string())"
 ```
 
-El resumen contiene:
-
-- tráfico;
-- algoritmo;
-- rutas;
-- vueltas;
-- vueltas no asignadas;
-- rutas completas;
-- carga máxima media;
-- gap medio;
-- desbalance medio;
-- sobrecosto por tráfico.
+El resumen contiene: tráfico, algoritmo, rutas, vueltas, vueltas no asignadas, rutas completas,
+carga máxima media, gap medio, desbalance medio y sobrecosto por tráfico.
 
 Comprobar los archivos:
 
-```powershell
-Get-ChildItem results -Filter "E1*"
+```bash
+ls results/E1*
 ```
 
 ## 13. Generar el Excel
 
 Después del experimento:
 
-```powershell
-python experiments\build_excel.py
+```bash
+python experiments/build_excel.py
 ```
 
-Se genera:
+Se genera `results/Tabla_35_Rutas_Entrega1.xlsx`. Comprobar:
 
-```text
-results\Tabla_35_Rutas_Entrega1.xlsx
-```
-
-Comprobar:
-
-```powershell
-Get-ChildItem results -Filter "*.xlsx"
+```bash
+ls results/*.xlsx
 ```
 
 ## 14. Ejecutar las pruebas
 
-```powershell
+```bash
 python -m pytest -q
 ```
 
@@ -484,169 +415,81 @@ Por categoría: `python -m pytest -v -m basico` (también `limite`, `adverso`, `
 `referencia`, `entradas`, `integracion`, `escala`, `unitario`). Sin las pruebas de escala:
 `python -m pytest -m "not escala"`.
 
-## 15. Generar el informe
+## 15. Compilar los informes
 
-El informe se encuentra en:
+Instalar LaTeX una sola vez:
 
-```text
-docs\informe\
+```bash
+sudo apt install -y latexmk texlive-latex-extra texlive-lang-spanish texlive-science
 ```
 
-Entrar:
+Informe final:
 
-```powershell
-cd docs\informe
-```
-
-Con `latexmk`:
-
-```powershell
+```bash
+cd docs/final
 latexmk -pdf main.tex
+cd ../..
 ```
 
-Alternativamente:
-
-```powershell
-pdflatex main.tex
-pdflatex main.tex
-```
-
-Los informes de los avances se compilan igual desde `docs\avance4\` y `docs\avance5\`. Las salidas de
-consola que incluyen están en `salidas\` y las figuras en `figuras\`.
+Los informes anteriores se compilan igual desde `docs/informe/` (Entrega 1), `docs/avance4/`,
+`docs/avance5/` y `docs/entrega2/`. Las salidas de consola que incluyen están en `salidas/` y las
+figuras en `figuras/`.
 
 ## 16. Secuencia completa desde cero
 
-Después de abrir PowerShell en la carpeta raíz, ejecutar en este orden:
+En una terminal de Ubuntu, en la carpeta raíz del proyecto:
 
-### Instalación
-
-```powershell
-python -m venv .venv
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
-.\.venv\Scripts\Activate.ps1
+```bash
+# instalación
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 pip install -e .
-```
 
-### Verificación
-
-```powershell
+# verificación
 python -c "import bus_sched; print(bus_sched.__file__)"
 python -m bus_sched -h
-```
 
-### Generar instancias
-
-```powershell
+# instancias (resultado esperado: 36)
 python -m bus_sched build
-```
+ls data/instances/*.json | wc -l
 
-### Comprobar instancias
-
-```powershell
-(Get-ChildItem data\instances -Filter *.json).Count
-```
-
-Resultado esperado:
-
-```text
-36
-```
-
-### Consultar tráfico
-
-```powershell
+# tráfico, DEMO, LS y LPT
 python -m bus_sched profiles
-```
-
-### Ejecutar DEMO
-
-```powershell
 python -m bus_sched demo
-```
-
-### Probar LS
-
-```powershell
 python -m bus_sched run --route RTI-01 --alg ls --traffic T1 --gantt
-```
-
-### Probar LPT
-
-```powershell
 python -m bus_sched run --route RTI-01 --alg lpt --traffic T1 --gantt
-```
 
-### Ejecutar las 35 rutas
+# 35 rutas, resumen y Excel
+python experiments/run_experiments.py
+python -c "import pandas as pd; print(pd.read_csv('results/E1_resumen.csv').to_string())"
+python experiments/build_excel.py
 
-```powershell
-python experiments\run_experiments.py
-```
-
-### Consultar resultados
-
-```powershell
-Import-Csv results\E1_resumen.csv | Format-Table -AutoSize
-```
-
-### Generar Excel
-
-```powershell
-python experiments\build_excel.py
-```
-
-### Ejecutar pruebas
-
-```powershell
+# pruebas (resultado esperado: 432 passed, 2 skipped)
 python -m pytest -q
 ```
 
-Resultado esperado:
-
-```text
-35 passed, 1 skipped
-```
+Cada vez que se abra una terminal nueva, activar antes el entorno con `source .venv/bin/activate`.
 
 ## 17. Archivos principales generados
 
-Después de completar la ejecución, los archivos principales son:
+Después de completar la ejecución, los archivos principales de la Entrega 1 son:
 
 ```text
-results\
+results/
 ├── E1_35_rutas.csv
 ├── E1_resumen.csv
 └── Tabla_35_Rutas_Entrega1.xlsx
 ```
 
 Además, las ejecuciones individuales generan sus respectivos CSV y los diagramas de Gantt cuando se utiliza `--gantt`.
+Los resultados de la entrega final están en `results/FINAL/` (sección 25).
 
 ## 18. Datos de la Entrega 1
 
-La experimentación utiliza:
-
-```text
-35 rutas
-4733 vueltas
-2 algoritmos
-3 perfiles de tráfico
-210 ejecuciones
-```
-
-Los algoritmos comparados son:
-
-```text
-List Scheduling (LS)
-LPT
-```
-
-Los escenarios son:
-
-```text
-T0
-T1
-T2
-```
+La experimentación utiliza 35 rutas, 4733 vueltas, 2 algoritmos (List Scheduling y LPT),
+3 perfiles de tráfico (T0, T1 y T2) y 210 ejecuciones.
 
 ## 19. Alcance de la Entrega 1
 
@@ -669,20 +512,19 @@ Esta entrega comprende:
 - Excel de resultados;
 - pruebas automatizadas.
 
-Ramificación y Poda se implementó después como segunda alternativa (Avance 5). CP-SAT y la simulación de
-robustez se mantienen como prototipos.
+Lo añadido en los periodos siguientes se resume en las secciones 21 a 25.
 
 ## 20. Comprobación final
 
-Antes de presentar la Entrega 1, ejecutar:
+Con el entorno activado:
 
-```powershell
+```bash
 python -m bus_sched -h
 python -m bus_sched profiles
 python -m bus_sched build
 python -m bus_sched demo
-python experiments\run_experiments.py
-python experiments\build_excel.py
+python experiments/run_experiments.py
+python experiments/build_excel.py
 python -m pytest -q
 ```
 
@@ -699,16 +541,14 @@ Debe verificarse que:
 Los archivos finales principales deben estar en:
 
 ```text
-results\E1_35_rutas.csv
-results\E1_resumen.csv
-results\Tabla_35_Rutas_Entrega1.xlsx
+results/E1_35_rutas.csv
+results/E1_resumen.csv
+results/Tabla_35_Rutas_Entrega1.xlsx
 ```
-
-Con estos pasos se puede instalar, ejecutar, probar y reproducir la **Entrega 1 del proyecto del Grupo 4**.
 
 ## 21. Avance 4: primer algoritmo (List Scheduling)
 
-```powershell
+```bash
 # cargar una ruta real y resolverla
 python -m bus_sched run --route RTI-01 --alg ls --traffic T1 --gantt
 
@@ -725,7 +565,7 @@ python -m pytest -q tests/test_ls_lpt.py tests/test_traffic.py tests/test_datos.
 
 ## 22. Avance 5: segunda alternativa e integración
 
-```powershell
+```bash
 python -m bus_sched algorithms                                   # alternativas disponibles
 python -m bus_sched compare --route DEMO --traffic T2 --detail   # LS, LPT y B&B sobre la misma instancia
 
@@ -736,7 +576,7 @@ python -m bus_sched compare --instance sesion.json --traffic T1
 python -m bus_sched compare --instance nueva.json --traffic T2 --algs ls,lpt,bnb,fb --step 5
 
 # experimento E2 (unos 3-4 minutos)
-python experiments\run_e2.py
+python experiments/run_e2.py
 ```
 
 `compare` informa cada verificación como `OK`, `DIFERENCIA ESPERADA` o `ERROR`:
@@ -762,17 +602,17 @@ Una instancia también puede escribirse a mano:
 
 ## 23. Entrega 2: experimentos y documentación
 
-```powershell
+```bash
 python -m bus_sched compare --route DEMO --traffic T2 --detail    # LS, LPT, LS+R y B&B
 python -m bus_sched run --route RTI-01 --alg lsr --traffic T1     # LS+R en una ruta real
-python experiments\run_e2.py               # E2: alternativas frente al óptimo (~3 min)
-python experiments\run_e3.py --piloto      # piloto: 20 controles (unos segundos)
-python experiments\run_e3.py               # E3: escalabilidad, exacto, calidad, rutas (~15 min)
-python experiments\export_latex_e2.py      # tablas y figuras de la monografía
-cd docs\entrega2; latexmk -pdf main.tex     # monografía de la Entrega 2
+python experiments/run_e2.py               # E2: alternativas frente al óptimo (~3 min)
+python experiments/run_e3.py --piloto      # piloto: 20 controles (unos segundos)
+python experiments/run_e3.py               # E3: escalabilidad, exacto, calidad, rutas (~15 min)
+python experiments/export_latex_e2.py      # tablas y figuras de la monografía
+cd docs/entrega2 && latexmk -pdf main.tex    # monografía de la Entrega 2
 ```
 
-Los resultados de E3 quedan en `results\E3\` (un CSV por familia, resúmenes, figuras y
+Los resultados de E3 quedan en `results/E3/` (un CSV por familia, resúmenes, figuras y
 `metadatos.json` con la configuración, el commit y el entorno). El detalle de módulos, parámetros
 y formatos está en [`docs/manual_tecnico.md`](docs/manual_tecnico.md).
 
