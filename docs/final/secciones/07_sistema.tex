@@ -1,7 +1,7 @@
 \section{Diseño e implementación del sistema}\label{sec:sistema}
 
 \subsection{Arquitectura}
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figuras/fig_integracion.png}
 \caption{Arquitectura del sistema integrado: entradas, interfaz común, alternativas de solución y módulos compartidos.}\label{fig:integracion}
@@ -26,7 +26,7 @@ Algoritmos-Avanzados_Proyecto/
 \end{lstlisting}
 
 \subsection{Módulos}
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Módulos del paquete \texttt{bus\_sched}.}\label{tab:modulos}
 \begin{tabularx}{\textwidth}{L{4.6cm}Y}
@@ -59,7 +59,7 @@ Todas las alternativas tienen la firma \texttt{función(instancia, perfil) -> Sc
 
 \salida{algorithms.txt}{Alternativas disponibles en la interfaz común.}{sal:algs}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Comandos del sistema.}\label{tab:comandos}
 \begin{tabularx}{\textwidth}{L{6.0cm}Y}
@@ -86,13 +86,13 @@ Para la demostración y para explorar instancias sin escribir comandos, el siste
 
 \textbf{Uso.} El panel izquierdo elige la instancia (ruta real, instancia manual, fragmento de ruta, instancia aleatoria o archivo JSON), el perfil de tráfico (con su gráfico) y los algoritmos; los que no admiten el tamaño de la instancia se desactivan con el motivo. El panel derecho tiene cinco pestañas: \emph{Comparación} (la misma tabla y verificaciones de \texttt{compare}, más un gráfico de $\Lmax$ frente a la cota inferior), \emph{Gantt} (programa de cada bus con las franjas de congestión al fondo, zoom, desplazamiento, detalle de cada vuelta al pasar el mouse y dos algoritmos uno sobre otro), \emph{Asignaciones} (tabla por bus y exportación a CSV), \emph{Robustez} (la simulación Monte Carlo con $\sigma$, $\sigma_d$ y réplicas ajustables) e \emph{Instancia} (vueltas, ventanas y turnos de almuerzo).
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figuras/gui_comparacion.png}
 \caption{Interfaz gráfica: comparación de las alternativas sobre la instancia manual con tráfico T2. Los valores coinciden con los de la sección~\ref{sec:manual-todas}.}\label{fig:gui-comparacion}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figuras/gui_gantt.png}
 \caption{Interfaz gráfica: Gantt de LS (arriba) y de B\&B (abajo) sobre la instancia manual con tráfico T2. B\&B cambia de bus J5, J7 y J8 y retrasa algunas salidas.}\label{fig:gui-gantt}
@@ -115,7 +115,7 @@ Dependencias: Python $\ge$ 3.10 (3.11 o superior para la interfaz gráfica), pan
 \subsection{Manejo de entradas inválidas}\label{sec:invalidas}
 Antes de resolver, toda entrada se valida. Los errores se informan con un mensaje claro, sin trazas internas de Python, y el programa termina con código de salida 2. Si una instancia tiene varios problemas, se listan juntos (hasta 15, con el número de los restantes).
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Entradas inválidas consideradas.}\label{tab:invalidas}
 \begin{tabularx}{\textwidth}{L{5.0cm}Y}
@@ -135,11 +135,11 @@ Parámetros no positivos (\texttt{--n}, \texttt{--m}, \texttt{--step}) & Se indi
 \end{tabularx}
 \end{table}
 
-\salida{invalidas.txt}{Respuesta del sistema ante entradas inválidas.}{sal:invalid}
+\salidalarga{invalidas.txt}{Respuesta del sistema ante entradas inválidas.}{sal:invalid}
 
 
 \subsection{Correspondencia entre pseudocódigo y código}
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Ubicación de cada algoritmo en el código.}\label{tab:correspondencia}
 \begin{tabularx}{\textwidth}{L{4.4cm}YL{2.6cm}}

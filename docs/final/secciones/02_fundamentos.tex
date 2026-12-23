@@ -30,7 +30,7 @@ La corrección se sostiene en tres niveles: (1) \textbf{invariantes} demostrados
 El tamaño de entrada es $(n, m)$: vueltas y buses de una ruta, con $F = 7$ franjas y $w \le 61$ salidas por ventana. La operación dominante es la evaluación de $p_j(s)$. LS y LPT cuestan $O(n^2 + nm)$ en tiempo y $O(n + m)$ en memoria; LS+R agrega un término lineal en $n$; B\&B es exponencial en $n$ con memoria polinomial; LS+R+BL agrega iteraciones cuyo costo depende del vecindario. El análisis completo y su contraste con las mediciones están en la sección~\ref{sec:complejidad} y en los resultados de E3 y E4.
 
 \subsection{Relación entre fundamentos y decisiones de implementación}
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Fundamentos de computación y decisiones que justifican.}\label{tab:fund-decisiones}
 \begin{tabularx}{\textwidth}{L{3.7cm}YL{3.4cm}}
@@ -53,7 +53,7 @@ Pruebas por propiedades & Instancias aleatorias con semilla y relaciones entre a
 \subsection{Fuentes estudiadas y criterio de selección}
 Se usaron artículos con revisión por pares, libros de referencia y documentación oficial, seleccionados por su \textbf{pertinencia} para el modelo, su \textbf{confiabilidad} y la posibilidad de \textbf{verificar} sus afirmaciones con los datos o las pruebas del proyecto. Cuando una fuente ofrece una garantía teórica (por ejemplo, la de LPT), se comprobó si sus supuestos se cumplen en el problema; cuando no se cumplen, la afirmación se trata como hipótesis a contrastar.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Fuentes principales y su uso.}\label{tab:fuentes}
 \begin{tabularx}{\textwidth}{L{6.4cm}Y}
@@ -77,7 +77,7 @@ Tabla de flota operativa 2020 & Parámetros de las rutas (documento de referenci
 \subsection{Conocimientos nuevos y estrategia de aprendizaje autónomo}
 El plan de aprendizaje (\texttt{docs/plan\_aprendizaje.md}) identifica cada necesidad, su responsable, la forma de adquirirla y verificarla y la evidencia en el repositorio. La estrategia fue la misma en los tres periodos: estudiar la fuente, aplicarla en un componente concreto y \textbf{verificar lo aprendido con una prueba automatizada o un cálculo independiente}. Cada integrante registra sus sesiones en su ficha y su bitácora individual (sección~\ref{sec:anexos}).
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Necesidades de aprendizaje y forma de verificación.}\label{tab:aprendizaje}
 \begin{tabularx}{\textwidth}{cL{3.6cm}YL{2.0cm}}

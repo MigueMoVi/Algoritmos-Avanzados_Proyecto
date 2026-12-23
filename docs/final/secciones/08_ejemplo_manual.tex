@@ -3,7 +3,7 @@
 \subsubsection{Datos}
 Se usa una ruta pequeña con \textbf{3 buses} y \textbf{8 vueltas} de duración base \textbf{90\,min} (cercana a la de RTI-08, 1.57\,h, redondeada para calcular a mano). Los almuerzos inician en: B1 entre 10:30 y 11:30, B2 entre 12:00 y 13:00, y B3 entre 13:30 y 14:30. Se usa el perfil de tráfico \textbf{T2}, que tiene factores redondos.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Vueltas de la instancia manual y su tiempo de viaje (min) con tráfico T2.}\label{tab:manual-datos}
 \begin{tabular}{cccccc}
@@ -40,7 +40,7 @@ J8 & 90 & 17:00--17:30 & 121.5 & 121.5 & 121.5 \\
 \subsubsection{Asignación con List Scheduling}
 Orden de la lista: J1, J2, \dots, J8 (por inicio de ventana). En cada paso se muestran, para cada bus, la salida y llegada factibles y la carga previa (min).
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Traza de List Scheduling (T2). (*) B1 debe iniciar su almuerzo entre 10:30 y 11:30, por eso J6 solo cabe después del almuerzo.}\label{tab:traza-ls}
 \footnotesize\setlength{\tabcolsep}{4pt}
@@ -63,7 +63,7 @@ Paso & Vuelta & B1 & B2 & B3 & Elegido \\
 \subsubsection{Asignación con LPT}
 Ordenando por tiempo de viaje en la salida nominal (última columna de la tabla~\ref{tab:manual-datos}), el orden es J8 (121.5), J2 (117.0), J7 (116.3), J3 (114.2), J1 (110.3), J6 (108.0), J4 (100.4) y J5 (90.0).
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Traza de LPT (T2).}\label{tab:traza-lpt}
 \begin{tabular}{clcccl}
@@ -83,7 +83,7 @@ Paso & Vuelta & Elegido & Salida--llegada & $p_j(s_j)$ & Motivo \\
 \end{table}
 
 \subsubsection{Resultado}
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Asignación final de cada vuelta ($p_j$ en minutos).}\label{tab:manual-asig}
 \setlength{\tabcolsep}{5pt}
@@ -103,7 +103,7 @@ J8 & 17:00--17:30 & B1 & 17:00 & 121.5 & B1 & 17:00 & 121.5 \\
 \end{tabular}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Resultado de la instancia manual (cargas en minutos).}\label{tab:manual-res}
 \setlength{\tabcolsep}{5pt}
@@ -120,12 +120,12 @@ Cota inferior $LB$ & & & & & 284.3 & --- \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figuras/fig_gantt_manual_LS_T2.png}
 \caption{Programa de List Scheduling (T2). Fondo dorado: franjas de congestión; rayado: almuerzo.}\label{fig:gantt-ls}
 \end{figure}
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figuras/fig_gantt_manual_LPT_T2.png}
 \caption{Programa de LPT (T2).}\label{fig:gantt-lpt}
@@ -140,7 +140,7 @@ Ambas estrategias atienden las 8 vueltas. Sin tráfico obtienen la misma carga m
 \subsubsection{Las cinco alternativas sobre la instancia manual}\label{sec:manual-todas}
 La misma instancia se resolvió con las cinco alternativas en los tres escenarios mediante \texttt{compare}, que además verifica las relaciones esperadas entre los resultados.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{$\Lmax$ (min) de la instancia manual con cada alternativa; las 8 vueltas se atienden en todos los casos.}\label{tab:manual-todas}
 \begin{tabular}{lcccccc}
@@ -154,9 +154,9 @@ T2 & 329.0 & 333.2 & 322.1 & 311.8 & 311.6 & 284.3 \\
 \end{tabular}
 \end{table}
 
-\salida{demo_t2.txt}{Instancia manual con las cinco alternativas (tráfico T2).}{sal:demo-t2}
+\salidalarga{demo_t2.txt}{Instancia manual con las cinco alternativas (tráfico T2).}{sal:demo-t2}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figuras/fig_gantt_manual_LSR_T2.png}\\[2pt]
 \includegraphics[width=\textwidth]{figuras/fig_gantt_manual_BnB_T2.png}

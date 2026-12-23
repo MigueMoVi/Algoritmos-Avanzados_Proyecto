@@ -3,7 +3,7 @@
 \textbf{Abstracción del caso de uso.} Una empresa de transporte urbano de Cusco opera una ruta con su flota y un horario de salidas. El grupo abstrae ese caso como un problema de \emph{scheduling}: cada bus es una \textbf{máquina idéntica}, cada vuelta origen--destino--origen es un \textbf{trabajo} indivisible con ventana de inicio, el almuerzo es un periodo de \textbf{indisponibilidad} de la máquina y el tráfico hace que el \textbf{tiempo de procesamiento dependa de la hora de inicio}. Se omiten deliberadamente el ruteo, los conductores, la demanda de pasajeros y los tiempos de terminal (supuestos de la sección~\ref{sec:supuestos}), porque no cambian la decisión que se estudia: qué bus hace cada vuelta y a qué hora sale.
 
 \subsection{Elementos del modelo}
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Elementos del modelo.}
 \begin{tabularx}{\textwidth}{L{3.6cm}Y}
@@ -22,7 +22,7 @@ Carga $L_i$ & Suma de los tiempos de viaje de las vueltas asignadas al bus $i$. 
 \end{table}
 
 \subsection{Origen de los datos}
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Clasificación de los datos del modelo.}
 \begin{tabularx}{\textwidth}{L{4.2cm}Y}
@@ -43,7 +43,7 @@ Supuestos experimentales & Ventanas de inicio ($\pm15$\,min en 06:00--09:00 y 16
 \end{equation}
 Como $f$ es constante por tramos, la integral se resuelve franja por franja hasta completar $\pbar_j$ (Algoritmo~\ref{alg:tiempo}). Se definen tres perfiles:
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Factores de congestión por franja (parámetros experimentales). T1 = T2 / 1.128.}\label{tab:perfiles}
 \begin{tabular}{llccc}
@@ -63,7 +63,7 @@ Franja & Condición & T2 (pesimista) & T1 (normalizado) & T0 (sin tráfico) \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.85\textwidth]{figuras/fig_perfiles_trafico.png}
 \caption{Perfiles de congestión T0, T1 y T2.}\label{fig:perfiles}
@@ -113,7 +113,7 @@ T1 se normaliza para que su media en la jornada sea 1. Así, la duración promed
 \end{enumerate}
 
 \subsection{Requisitos funcionales y propiedades}\label{sec:requisitos}
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Requisitos funcionales y propiedades que debe cumplir la solución.}\label{tab:requisitos}
 \begin{tabularx}{\textwidth}{cYL{4.2cm}}

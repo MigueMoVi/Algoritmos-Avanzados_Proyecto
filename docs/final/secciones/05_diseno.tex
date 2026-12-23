@@ -2,7 +2,7 @@
 
 El sistema implementa cinco alternativas de solución y una implementación de referencia. Todas reciben la misma instancia y el mismo perfil de tráfico y devuelven un programa con el mismo formato.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Alternativas de solución implementadas.}\label{tab:alternativas}
 \begin{tabularx}{\textwidth}{L{2.4cm}L{1.9cm}YL{2.6cm}}
@@ -24,7 +24,7 @@ LS y LPT comparten un esquema de lista con inserción en huecos. Se recorre una 
 
 En LPT, la duración que define el orden se evalúa en la salida nominal de cada vuelta. Con tráfico, la vuelta ``más larga'' es la que cae en hora punta; sin tráfico, todas las vueltas de una ruta duran lo mismo y el orden de LPT se desempata por $r_j$, que es el orden de LS.
 
-\begin{algorithm}[H]
+\begin{algorithm}[!htbp]
 \caption{Tiempo de viaje $p_j(s)$}\label{alg:tiempo}
 \begin{algorithmic}[1]
 \Function{TiempoViaje}{$s, \pbar$, franjas, $f_{\text{fuera}}$}
@@ -44,7 +44,7 @@ En LPT, la duración que define el orden se evalúa en la salida nominal de cada
 \end{algorithmic}
 \end{algorithm}
 
-\begin{algorithm}[H]
+\begin{algorithm}[!htbp]
 \caption{Salida factible más temprana en un bus}\label{alg:hueco}
 \begin{algorithmic}[1]
 \Function{BuscarHueco}{bus, $j$, $p$}
@@ -65,7 +65,7 @@ En LPT, la duración que define el orden se evalúa en la salida nominal de cada
 \end{algorithmic}
 \end{algorithm}
 
-\begin{algorithm}[H]
+\begin{algorithm}[!htbp]
 \caption{List Scheduling y LPT}\label{alg:greedy}
 \begin{algorithmic}[1]
 \Function{Greedy}{instancia, orden, perfil}
@@ -95,7 +95,7 @@ En LPT, la duración que define el orden se evalúa en la salida nominal de cada
 
 \textbf{Idea.} LS+R separa las dos decisiones: primero LS decide \emph{qué} vueltas hace cada bus y en qué orden; después, para cada bus por separado, se calculan de forma exacta las horas de salida que minimizan su carga, con el mismo frente de Pareto que usa Ramificación y Poda (Algoritmo~\ref{alg:frente}). La asignación no cambia, así que se atienden exactamente las mismas vueltas.
 
-\begin{algorithm}[H]
+\begin{algorithm}[!htbp]
 \caption{LS+R}\label{alg:lsr}
 \begin{algorithmic}[1]
 \Function{LSR}{instancia, perfil}
@@ -142,7 +142,7 @@ La propiedad se comprueba en cada ejecución de \texttt{compare} y en pruebas au
 \]
 en orden lexicográfico. Los dos primeros componentes son la función objetivo; el tercero desempata entre soluciones con el mismo $\Lmax$ y reparte la carga, lo que permite salir de mesetas en las que varios buses comparten la carga máxima.
 
-\begin{algorithm}[H]
+\begin{algorithm}[!htbp]
 \caption{LS+R+BL}\label{alg:bl}
 \begin{algorithmic}[1]
 \Function{BusquedaLocal}{instancia, perfil, $T_{\max}$}
@@ -209,7 +209,7 @@ $p^{\min}_j$ se calcula de forma exacta. $p_j(s)$ es lineal por tramos y sus qui
 La condición vale porque las vueltas duran más de lo que mide una ventana. Se comprueba para cada instancia (\texttt{chronological\_order\_safe}) y se cumple en las 35 rutas del proyecto con T0, T1 y T2. Con ella, y con las reglas de dominancia anteriores, el B\&B devuelve el \textbf{óptimo lexicográfico} (máximo de vueltas atendidas y, entre ellas, mínimo $\Lmax$) en el modelo con salidas en minutos enteros más la salida más temprana exacta. Esta discretización de 1\,minuto es la misma resolución de las horas HH:MM de las instancias. Si una instancia no cumple la condición, el programa lo avisa y el resultado se informa como óptimo solo entre programas cronológicos.
 
 \subsubsection{Pseudocódigo de Ramificación y Poda}
-\begin{algorithm}[H]
+\begin{algorithm}[!htbp]
 \caption{Ramificación y Poda}\label{alg:bnb}
 \begin{algorithmic}[1]
 \Function{RyP}{instancia, perfil}
@@ -240,7 +240,7 @@ La condición vale porque las vueltas duran más de lo que mide una ventana. Se 
 \end{algorithmic}
 \end{algorithm}
 
-\begin{algorithm}[H]
+\begin{algorithm}[!htbp]
 \caption{Expansión del frente de un bus con la vuelta $j$}\label{alg:frente}
 \begin{algorithmic}[1]
 \Function{ExpandirFrente}{$F$, $j$}
@@ -273,7 +273,7 @@ La condición vale porque las vueltas duran más de lo que mide una ventana. Se 
 \texttt{algorithms/reference.py} recorre el mismo modelo de otra manera. Usa la línea de tiempo \texttt{BusTimeline} de LS, enumera para cada vuelta todos los buses con todas las salidas factibles de la malla y la opción de no atenderla, y no aplica cotas, dominancia ni simetría. Como comparte con B\&B solo la definición del problema, coincidir con ella es una prueba independiente de que las reglas de poda y dominancia no pierden soluciones. Su costo limita la comparación a 6 vueltas (con malla de 5\,min a partir de 5 vueltas).
 
 \subsection{Estructuras de datos}\label{sec:estructuras}
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Estructuras de datos ($k$ = vueltas del bus, $F$ = franjas, $|\Phi|$ = estados del frente, $w \le 61$ salidas por ventana).}\label{tab:estructuras}
 \begin{tabularx}{\textwidth}{L{2.9cm}YL{4.4cm}}

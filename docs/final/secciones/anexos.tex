@@ -13,7 +13,7 @@ python -m pytest -q                   # comprobación de la instalación
 pip install -e ".[gl]"                # opcional: interfaz gráfica OpenGL + Dear ImGui
 \end{lstlisting}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Problemas frecuentes de instalación.}
 \begin{tabularx}{\textwidth}{L{4.4cm}L{4.0cm}Y}
@@ -50,7 +50,7 @@ python -m bus_sched gui --ruta RTI-01 --trafico T1 --algs ls,lpt,lsr
 python -m bus_sched gui --ruta DEMO --captura gantt.png --pestana Gantt --gantt ls,bnb
 \end{lstlisting}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Parámetros de la línea de comandos.}\label{tab:parametros}
 \begin{tabularx}{\textwidth}{L{4.0cm}L{4.8cm}Y}
@@ -73,13 +73,13 @@ Parámetro & Valores & Efecto \\
 
 \textbf{Interfaz gráfica.} Las opciones de \texttt{gui} solo fijan el estado inicial; todo se puede cambiar después en la ventana. \texttt{--ruta}, \texttt{--instancia}, \texttt{--trafico} y \texttt{--algs} eligen la instancia, el perfil y los algoritmos marcados; \texttt{--pestana} la pestaña inicial; \texttt{--gantt ls,bnb} los algoritmos del Gantt (dos se muestran uno sobre otro); \texttt{--simular} ejecuta la simulación al resolver, y \texttt{--captura archivo.png} resuelve, guarda una imagen de la ventana y termina. En el Gantt, la rueda del mouse hace zoom, arrastrar desplaza, doble clic ajusta la vista y al pasar sobre una vuelta se ve su bus, salida, llegada, duración y ventana.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figuras/gui_gantt_ruta.png}
 \caption{Interfaz gráfica: Gantt de LS+R+BL en la ruta RTI-01 (103 vueltas, 35 buses) con tráfico T2: atiende las 103 vueltas con $\Lmax = 494.8$\,min. Los bloques claros son los almuerzos; el recuadro muestra el detalle de uno.}\label{fig:gui-ruta}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figuras/gui_robustez.png}
 \caption{Interfaz gráfica: pestaña \emph{Robustez} con los planes de LS, LS+R y LS+R+BL para RTI-01 con tráfico T2, $\sigma = 0.10$ y 200 réplicas.}\label{fig:gui-robustez}
@@ -124,7 +124,7 @@ Fecha & Hito & Qué se hizo & Dificultad y solución \\
 
 \subsection{Contribuciones}\label{anx:contrib}
 R = responsable, A = apoyo, V = revisión. La matriz de la Entrega 1 se mantiene en \texttt{docs/matriz\_contribuciones.md}. Para el segundo y el tercer periodo, la tabla~\ref{tab:contrib-individual} registra la contribución técnica de cada integrante según el plan de aprendizaje; cada integrante la confirma y la muestra en el repositorio durante la predefensa (\texttt{git log --author="..." -- <archivo>}).
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Matriz de contribuciones de la Entrega 1.}
 \begin{tabular}{lcccc}
@@ -143,7 +143,7 @@ Informe & R & A & A & A \\
 \end{tabular}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Contribución técnica de cada integrante (segundo y tercer periodo) y pregunta de defensa asociada.}\label{tab:contrib-individual}
 \begin{tabularx}{\textwidth}{L{2.3cm}L{4.0cm}L{3.8cm}Y}
@@ -158,7 +158,7 @@ Moreano Villena, Miguel & Datos e instancias, medición de rendimiento, diseño 
 \end{tabularx}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Componentes del segundo y tercer periodo y evidencia en el repositorio.}\label{tab:componentes-e2}
 \begin{tabularx}{\textwidth}{L{4.6cm}Y}
@@ -180,9 +180,8 @@ Documentación & \texttt{docs/manual\_tecnico.md}, \texttt{docs/plan\_aprendizaj
 \end{tabularx}
 \end{table}
 
-\clearpage
 \subsection{Correcciones realizadas y dificultades pendientes}\label{anx:correcciones}
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Correcciones incorporadas durante el segundo y el tercer periodo.}\label{tab:correcciones}
 \begin{tabularx}{\textwidth}{L{4.6cm}Y}
@@ -215,7 +214,7 @@ Informe & Estructura unificada de las guías \mbox{AG\textunderscore C06} y \mbo
 \end{itemize}
 
 \subsection{Evidencias de seguimiento del tercer periodo}\label{anx:seguimiento}
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Requisitos de los avances del tercer periodo y dónde se cumplen.}\label{tab:seguimiento}
 \begin{tabularx}{\textwidth}{L{2.2cm}YL{5.0cm}}
@@ -253,7 +252,7 @@ En cada paso se muestra el componente correspondiente: la instancia y sus restri
 \subsection{Verificación final}\label{anx:verificacion}
 \salida{validacion_final.txt}{Validación final por categoría de prueba.}{sal:validacion}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Lista mínima de verificación final de la guía.}\label{tab:checklist}
 \begin{tabularx}{\textwidth}{YL{6.4cm}}

@@ -1,7 +1,7 @@
 \section{Metodología experimental}\label{sec:metodologia}
 
 \subsection{Preguntas de evaluación e hipótesis}
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Preguntas de evaluación e hipótesis.}\label{tab:hipotesis}
 \begin{tabularx}{\textwidth}{cL{5.4cm}YL{1.3cm}}
@@ -32,7 +32,7 @@ Q10 & ¿Qué tan robustos son los planes frente a la variación de los tiempos d
 \end{itemize}
 
 \subsection{Diseño experimental definitivo (E3)}\label{sec:diseno-exp}
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Familias del experimento E3.}\label{tab:diseno}
 \begin{tabularx}{\textwidth}{L{2.2cm}L{4.2cm}L{2.6cm}Y}
@@ -56,7 +56,7 @@ Rutas reales & Las 35 rutas (4\,733 vueltas) & 1 & Tráfico (T0, T1, T2). Altern
 \textbf{Formato de almacenamiento.} \texttt{results/E3/<familia>.csv} guarda una fila por instancia, algoritmo y escenario; \texttt{resumen\_<familia>.csv}, los agregados; y \texttt{metadatos.json}, la configuración completa, las semillas, la fecha, el commit del repositorio, la versión del paquete, la versión de Python, el sistema operativo y las pendientes log-log ajustadas.
 
 \subsection{Diseño de los experimentos definitivos (E4 y E5)}\label{sec:diseno-final}
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Familias de los experimentos definitivos.}\label{tab:diseno-final}
 \begin{tabularx}{\textwidth}{L{2.4cm}L{4.4cm}Y}
@@ -81,7 +81,7 @@ Los experimentos de este documento se ejecutaron en Linux con Python 3.13 (dos n
 \subsection{Experimento piloto}\label{sec:piloto}
 Antes de los experimentos de E3 se ejecutó un piloto con una versión reducida de cada familia (\texttt{python experiments/run\_e3.py --piloto}). El piloto ejecuta todo \textbf{dos veces} y aplica 20 controles: que todas las soluciones sean válidas, que las dos ejecuciones produzcan exactamente los mismos resultados salvo tiempo y memoria (misma firma), que la cota no supere $\Lmax$ cuando se atienden todas las vueltas, que LS+R atienda lo mismo que LS sin aumentar $\Lmax$, que los óptimos de B\&B queden probados y que los archivos no tengan valores faltantes. Todos los controles se cumplieron; el resultado se guarda en \texttt{results/E3/piloto/verificacion.json}.
 
-\salida{piloto.txt}{Ejecución del piloto de E3.}{sal:piloto}
+\salidalarga{piloto.txt}{Ejecución del piloto de E3.}{sal:piloto}
 
 Para los experimentos definitivos E4 y E5 se repitió el procedimiento con \texttt{run\_final.py --piloto}: una versión reducida de cada familia (cuatro instancias pequeñas, dos rutas y dos tamaños con tráfico T1, y una ruta con 30 réplicas para la robustez) con los mismos 14 controles de la ejecución completa. Los 14 se cumplieron en el piloto y en la ejecución completa (\texttt{results/FINAL/verificacion.json}).
 

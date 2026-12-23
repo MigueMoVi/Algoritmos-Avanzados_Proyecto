@@ -38,7 +38,7 @@ y el \textbf{frente de Pareto} $\Phi$ de un bus es el conjunto de estados no dom
 El factor de congestión $f(t)$ es constante por franjas y la duración real cumple $\int_{s}^{s+p_j(s)} dt/f(t) = \pbar_j$ (sección~\ref{sec:trafico}). De esta definición se derivan las dos propiedades que usan los algoritmos: $p_j(s)$ es lineal por tramos, y la llegada $s + p_j(s)$ es no decreciente en $s$ (\textbf{FIFO}). Para evaluar robustez, la duración realizada es $\tilde p_j = p_j(\tilde s_j)\,\varepsilon_{\text{día}}\,\varepsilon_j$, con factores lognormales de media 1 (sección~\ref{sec:sim}).
 
 \subsection{Relación entre requisitos y componentes del modelo}
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \caption{Requisitos del caso de uso y componente del modelo que los representa.}\label{tab:req-modelo}
 \begin{tabularx}{\textwidth}{YL{5.2cm}}
@@ -72,7 +72,7 @@ Saber si el plan resiste retrasos & modelo estocástico $\varepsilon_{\text{día
 \subsection{Correspondencia entre el modelo y la implementación}\label{sec:modelo-codigo}
 Cada componente del modelo está declarado como dato en \texttt{src/bus\_sched/modelo.py} junto con el lugar del código que lo implementa. Una prueba automática comprueba que todas esas referencias existen en el paquete (\texttt{tests/test\_modelo.py}).
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\footnotesize
 \caption{Correspondencia entre los componentes del modelo y el código.}\label{tab:modelo-codigo}
 \begin{tabularx}{\textwidth}{L{1.35cm}L{1.6cm}L{4.4cm}Y}
