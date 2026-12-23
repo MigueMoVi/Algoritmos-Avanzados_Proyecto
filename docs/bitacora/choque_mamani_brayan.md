@@ -43,7 +43,7 @@ registra el integrante.
 
 | Fecha | Necesidad | Actividad realizada | Fuente consultada | Qué aprendí | Cómo lo apliqué (archivo/commit) | Dificultad y solución | Horas |
 |---|---|---|---|---|---|---|---|
-| 2026-12-10 | N16 | Diseño de pruebas de propiedades con instancias aleatorias de vueltas cortas (duración base de 30 min); comparación de LS+R+BL contra LS+R y el óptimo. | Documentación de pytest (parametrize y marcadores); Hoos y Stützle (2004). | Expresar una garantía del algoritmo como propiedad verificable (óptimo ≤ LS+R+BL ≤ LS+R) y cubrir con semillas los casos que las rutas reales no generan. | `tests/test_busqueda_local.py::test_aleatorio_bl_con_vueltas_cortas` (commit 991fcb8): 10 semillas sin violaciones. | Con vueltas cortas la solución inicial no siempre se reconstruía en orden de ventana; se usa el orden de salida de la solución base como respaldo. | — |
+| 2026-12-10 | N16 | Diseño de pruebas de propiedades con instancias aleatorias de vueltas cortas (duración base de 30 min); comparación de LS+R+BL contra LS+R y el óptimo. | Documentación de pytest (parametrize y marcadores); Hoos y Stützle (2004). | Expresar una garantía del algoritmo como propiedad verificable (óptimo ≤ LS+R+BL ≤ LS+R) y cubrir con semillas los casos que las rutas reales no generan. | `tests/test_busqueda_local.py::test_aleatorio_bl_con_vueltas_cortas` (commit 2a539e8): 10 semillas sin violaciones. | Con vueltas cortas la solución inicial no siempre se reconstruía en orden de ventana; se usa el orden de salida de la solución base como respaldo. | — |
 
 ### Reflexión al cierre del proyecto
 

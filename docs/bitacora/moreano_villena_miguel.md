@@ -43,7 +43,7 @@ registra el integrante.
 
 | Fecha | Necesidad | Actividad realizada | Fuente consultada | Qué aprendí | Cómo lo apliqué (archivo/commit) | Dificultad y solución | Horas |
 |---|---|---|---|---|---|---|---|
-| 2026-12-10 | N18 | Estudio de simulación de Monte Carlo; diseño de ruido lognormal por vuelta y de un factor común del día; 200 réplicas por ruta con semilla fija (E5). | Law (2015), Simulation Modeling and Analysis; módulo random de Python. | Separar la variación por vuelta de la variación común del día y resumir con media y percentil 95. | `src/bus_sched/simulation.py`, `tests/test_simulacion.py` (commit 991fcb8); `experiments/run_final.py`, `results/FINAL/resumen_robustez.csv` (commit 865d9db). | Los factores de variación son supuestos; falta calibrarlos con datos GPS. | — |
+| 2026-12-10 | N18 | Estudio de simulación de Monte Carlo; diseño de ruido lognormal por vuelta y de un factor común del día; 200 réplicas por ruta con semilla fija (E5). | Law (2015), Simulation Modeling and Analysis; módulo random de Python. | Separar la variación por vuelta de la variación común del día y resumir con media y percentil 95. | `src/bus_sched/simulation.py`, `tests/test_simulacion.py` (commit 2a539e8); `experiments/run_final.py`, `results/FINAL/resumen_robustez.csv` (commit 7c9fb29). | Los factores de variación son supuestos; falta calibrarlos con datos GPS. | — |
 
 ### Reflexión al cierre del proyecto
 

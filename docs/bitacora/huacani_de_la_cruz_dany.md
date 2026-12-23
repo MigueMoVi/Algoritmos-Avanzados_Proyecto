@@ -43,7 +43,7 @@ registra el integrante.
 
 | Fecha | Necesidad | Actividad realizada | Fuente consultada | Qué aprendí | Cómo lo apliqué (archivo/commit) | Dificultad y solución | Horas |
 |---|---|---|---|---|---|---|---|
-| 2026-12-10 | N17 | Revisión del modelo y del validador; diseño de una alteración que viola cada restricción y de pruebas que comprueban que las referencias al código existen. | Formulación del proyecto (informe §5 y §6); documentación de pytest. | Una comprobación solo es útil si puede fallar: cada restricción se prueba con una solución alterada que la viola. | `src/bus_sched/modelo.py`, `tests/test_modelo.py` (commit 991fcb8); comando `modelo`: 51 comprobaciones y 7/7 alteraciones detectadas. | La tabla modelo–código podía desactualizarse; el modelo se declara como datos y una prueba verifica las referencias. | — |
+| 2026-12-10 | N17 | Revisión del modelo y del validador; diseño de una alteración que viola cada restricción y de pruebas que comprueban que las referencias al código existen. | Formulación del proyecto (informe §5 y §6); documentación de pytest. | Una comprobación solo es útil si puede fallar: cada restricción se prueba con una solución alterada que la viola. | `src/bus_sched/modelo.py`, `tests/test_modelo.py` (commit 2a539e8); comando `modelo`: 51 comprobaciones y 7/7 alteraciones detectadas. | La tabla modelo–código podía desactualizarse; el modelo se declara como datos y una prueba verifica las referencias. | — |
 
 ### Reflexión al cierre del proyecto
 

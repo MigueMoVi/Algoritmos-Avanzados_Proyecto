@@ -43,7 +43,7 @@ registra el integrante.
 
 | Fecha | Necesidad | Actividad realizada | Fuente consultada | Qué aprendí | Cómo lo apliqué (archivo/commit) | Dificultad y solución | Horas |
 |---|---|---|---|---|---|---|---|
-| 2026-12-10 | N16 | Estudio de búsqueda local y de sus vecindarios; diseño de cuatro movimientos y de una clave de aceptación (U, L_max, suma de L_i^2); comparación con el óptimo de B&B en instancias pequeñas. | Aarts y Lenstra (1997); Hoos y Stützle (2004). | Aceptar solo mejoras estrictas garantiza no empeorar la solución inicial; el intercambio entre buses es el movimiento más útil cuando los buses están casi llenos; la búsqueda termina en un óptimo local. | `algorithms/local_search.py`, `tests/test_busqueda_local.py` (commit 991fcb8); E4: óptimo en 13 y 16 de 46 instancias con tráfico. | Con 800 vueltas alcanza el límite de 600 s; queda probar cadenas de más de dos movimientos. | — |
+| 2026-12-10 | N16 | Estudio de búsqueda local y de sus vecindarios; diseño de cuatro movimientos y de una clave de aceptación (U, L_max, suma de L_i^2); comparación con el óptimo de B&B en instancias pequeñas. | Aarts y Lenstra (1997); Hoos y Stützle (2004). | Aceptar solo mejoras estrictas garantiza no empeorar la solución inicial; el intercambio entre buses es el movimiento más útil cuando los buses están casi llenos; la búsqueda termina en un óptimo local. | `algorithms/local_search.py`, `tests/test_busqueda_local.py` (commit 2a539e8); E4: óptimo en 13 y 16 de 46 instancias con tráfico. | Con 800 vueltas alcanza el límite de 600 s; queda probar cadenas de más de dos movimientos. | — |
 
 ### Reflexión al cierre del proyecto
 
