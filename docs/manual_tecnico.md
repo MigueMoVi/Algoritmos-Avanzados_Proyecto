@@ -21,19 +21,21 @@ entrada y salida, cómo reproducir las pruebas y los experimentos y cómo se org
 | ortools | ≥ 9.8 (opcional) | prototipo CP-SAT; sin él, su prueba se omite |
 | imgui-bundle | ≥ 1.6 (opcional) | interfaz gráfica OpenGL + Dear ImGui (`pip install -e ".[gl]"`) |
 
-Windows (PowerShell), desde la carpeta raíz del proyecto:
+Ubuntu (22.04 o 24.04, también Ubuntu en WSL 2), desde la carpeta raíz del proyecto:
 
-```powershell
-python -m venv .venv
-.venv\Scripts\activate            # si falla: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+```bash
+sudo apt install -y python3-venv python3-pip   # una vez
+python3 -m venv .venv
+source .venv/bin/activate         # una .venv creada desde Windows no sirve: borrarla y crearla de nuevo
 pip install -r requirements.txt
 pip install -e .
 python -m bus_sched build         # genera data/instances/*.json y data/traffic/*.json
 python -m pytest -q               # comprobación: 432 aprobadas, 2 omitidas (CP-SAT y captura de la GUI)
-pip install -e ".[gl]"            # opcional: interfaz gráfica (python -m bus_sched gui)
+sudo apt install -y libgl1 libegl1 && pip install -e ".[gl]"   # opcional: interfaz gráfica (python -m bus_sched gui)
 ```
 
-Linux o macOS: igual, activando con `source .venv/bin/activate`.
+Windows (PowerShell): igual, creando el entorno con `python -m venv .venv` y activándolo con
+`.venv\Scripts\activate` (si falla: `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`).
 
 Sin `pip install -e .`, los comandos funcionan anteponiendo la variable `PYTHONPATH=src`.
 Ningún archivo usa rutas absolutas: todo se resuelve respecto de la raíz del repositorio.
@@ -171,7 +173,7 @@ jornada (tolerancia de 1 min), almuerzo válido, identificadores únicos y flota
 
 ## 6. Pruebas
 
-```powershell
+```bash
 python -m pytest -q                       # toda la batería
 python -m pytest -v -m basico             # por categoría
 python -m pytest -m "not escala"          # sin las pruebas de escala
@@ -223,21 +225,21 @@ misma configuración deben producir la misma firma.
 
 ## 8. Reproducir todo desde cero
 
-```powershell
+```bash
 python -m bus_sched build
 python -m pytest -q
-python experiments\run_experiments.py      # ~10 s
-python experiments\run_e2.py               # ~3-4 min
-python experiments\run_e3.py --piloto      # ~10 s
-python experiments\run_e3.py               # ~10-20 min
-python experiments\run_final.py --piloto    # piloto de E4 y E5
-python experiments\run_final.py             # E4 y E5
-python experiments\export_latex_final.py
-python experiments\validacion_final.py
-python experiments\build_excel.py
+python experiments/run_experiments.py      # ~10 s
+python experiments/run_e2.py               # ~3-4 min
+python experiments/run_e3.py --piloto      # ~10 s
+python experiments/run_e3.py               # ~10-20 min
+python experiments/run_final.py --piloto    # piloto de E4 y E5
+python experiments/run_final.py             # E4 y E5
+python experiments/export_latex_final.py
+python experiments/validacion_final.py
+python experiments/build_excel.py
 ```
 
-Para compilar los informes: `cd docs\entrega2` y `latexmk -pdf main.tex` (o `pdflatex main.tex` dos veces).
+Para compilar los informes: `cd docs/final` (o `docs/entrega2`) y `latexmk -pdf main.tex` (o `pdflatex main.tex` dos veces).
 
 ---
 
@@ -245,7 +247,7 @@ Para compilar los informes: `cd docs\entrega2` y `latexmk -pdf main.tex` (o `pdf
 
 | Síntoma | Causa | Solución |
 |---|---|---|
-| `No module named pytest` | entorno virtual sin activar | `.venv\Scripts\activate` |
+| `No module named pytest` | entorno virtual sin activar | `source .venv/bin/activate` (Windows: `.venv\Scripts\activate`) |
 | `No module named bus_sched` | paquete no instalado | `pip install -e .` o `PYTHONPATH=src` |
 | `Ruta desconocida` | faltan las instancias | `python -m bus_sched build` |
 | `admite hasta 14 vueltas` | instancia grande para B&B | usar `ls`/`lsr` o un fragmento con `generate --from-route` |
