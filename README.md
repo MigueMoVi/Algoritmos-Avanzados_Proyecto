@@ -32,59 +32,48 @@ El objetivo se formula de manera lexicográfica:
 1. **Maximizar el número de vueltas atendidas.**
 2. **Minimizar la carga máxima de conducción por bus**, representada por \(L_{max}\).
 
-### Entrega 1
+### Entrega 1 (primer periodo)
 
-En esta entrega se implementan y comparan:
+- Modelo del problema con tiempos de viaje dependientes de la hora (perfiles T0, T1 y T2) y objetivo
+  lexicográfico.
+- **List Scheduling (LS)** y **LPT (Longest Processing Time)**, con validador independiente de restricciones.
+- Instancia manual (DEMO), 35 instancias generadas desde el Excel de rutas y experimento E1
+  (35 rutas × 2 algoritmos × 3 perfiles = 210 ejecuciones).
+- **Informe:** `docs/informe/` (LaTeX). Instalación y uso: secciones 1 a 20.
 
-- **List Scheduling (LS)**
-- **LPT (Longest Processing Time)**
-
-El repositorio incluye además prototipos de:
-
-- Ramificación y Poda;
-- CP-SAT;
-- simulación de robustez.
-
-Estos mecanismos se mantienen como referencia para etapas posteriores y **no forman parte de la evaluación principal de la Entrega 1**.
-
-### Entrega 2 (segundo periodo)
-
-- **Cuatro alternativas** con una interfaz común: List Scheduling (`ls`), LPT (`lpt`),
-  **LS+R** (`lsr`: LS + reprogramación óptima de salidas por bus, nueva en esta entrega) y
-  Ramificación y Poda exacta (`bnb`), más la fuerza bruta como referencia (`fb`).
-- **Interfaz gráfica** de escritorio con OpenGL y Dear ImGui (opcional):
-  `pip install -e ".[gl]"` y `python -m bus_sched gui` (sección 24).
-- **348 pruebas** organizadas por categorías (`basico`, `limite`, `adverso`, `aleatorio`,
-  `referencia`, `entradas`, `integracion`, `escala`, `unitario`): `python -m pytest -m aleatorio`.
-- **Diseño experimental definitivo** (`experiments/config_e3.json`), piloto con 20 controles de
-  validez y reproducibilidad (`python experiments/run_e3.py --piloto`) y experimentos E3.
-- **Manual técnico:** [`docs/manual_tecnico.md`](docs/manual_tecnico.md).
-- **Monografía:** `docs/entrega2/` (LaTeX).
-
-### Entrega final (tercer periodo)
-
-- **Cinco alternativas:** a las anteriores se agrega **LS+R+BL** (`lsbl`): búsqueda local que inserta,
-  expulsa, reubica e intercambia vueltas entre buses y reprograma cada bus con el frente de Pareto.
-  Nunca es peor que LS+R y recupera vueltas que LS no atiende.
-- **Modelo computacional explícito** (`src/bus_sched/modelo.py`): conjuntos, parámetros, variables,
-  restricciones R1–R7 y función objetivo, con su ubicación en el código.
-  `python -m bus_sched modelo --route DEMO --traffic T2 --alg ls` evalúa cada restricción con su fórmula,
-  recalcula el objetivo y comprueba que el modelo y el validador detectan 7 alteraciones de la solución.
-- **Robustez:** simulación Monte Carlo con variación por vuelta y factor común del día
-  (`python -m bus_sched simulate ... --sigma 0.1 --sigma-dia 0.05`).
-- **434 pruebas** en 16 archivos; validación final por categoría: `python experiments/validacion_final.py`.
-- **Experimentos definitivos E4 y E5** (`experiments/config_final.json`):
-  `python experiments/run_final.py --piloto` y `python experiments/run_final.py` → `results/FINAL/`.
-- **Informe final:** `docs/final/` (LaTeX, 15 secciones según las guías AG_C06 y AG_C07).
-
-### Avances 4 y 5
+### Entrega 2 (segundo periodo: avances 4 a 7)
 
 - **Avance 4 – primer algoritmo:** List Scheduling (y LPT como variante de orden) integrado en el sistema,
-  con generación de instancias, validación de entradas, pruebas básicas/límite/adversas y validación con la
-  instancia manual y con una implementación de referencia por fuerza bruta. Informe: `docs/avance4/`.
+  con generación de instancias, validación de entradas, pruebas básicas, límite y adversas, y validación con
+  la instancia manual y con una implementación de referencia por fuerza bruta. Informe: `docs/avance4/`.
 - **Avance 5 – segunda alternativa e integración:** Ramificación y Poda **exacta** para instancias pequeñas
   (hasta 14 vueltas), interfaz común (`solve`, `compare`), manejo de entradas inválidas, verificación de
   equivalencia (B&B = fuerza bruta en 90/90 casos) y experimento E2. Informe: `docs/avance5/`.
+- **Avances 6 y 7 – mejora, pruebas y experimentos:** **LS+R** (`lsr`: LS + reprogramación óptima de
+  salidas por bus), batería de pruebas por categorías (`basico`, `limite`, `adverso`, `aleatorio`,
+  `referencia`, `entradas`, `integracion`, `escala`, `unitario`), análisis de complejidad, diseño
+  experimental definitivo (`experiments/config_e3.json`), piloto con 20 controles y experimentos E3.
+- **Entrega:** cuatro alternativas con interfaz común (`ls`, `lpt`, `lsr`, `bnb`, más `fb` como referencia),
+  **348 pruebas**, **interfaz gráfica** con OpenGL y Dear ImGui (sección 22),
+  **manual técnico** ([`docs/manual_tecnico.md`](docs/manual_tecnico.md)) y **monografía** en `docs/entrega2/`.
+- Comandos: sección 21.
+
+### Entrega final (tercer periodo: avances 8 a 11)
+
+- **Avance 8 – modelo computacional explícito** (`src/bus_sched/modelo.py`): conjuntos, parámetros,
+  variables, restricciones R1–R7 y función objetivo, con su ubicación en el código.
+  `python -m bus_sched modelo --route DEMO --traffic T2 --alg ls` evalúa cada restricción con su fórmula,
+  recalcula el objetivo y comprueba que el modelo y el validador detectan 7 alteraciones de la solución.
+- **Avance 9 – técnica especializada y pruebas finales:** **LS+R+BL** (`lsbl`), búsqueda local que inserta,
+  expulsa, reubica e intercambia vueltas entre buses y reprograma cada bus con el frente de Pareto; nunca es
+  peor que LS+R y recupera vueltas que LS no atiende. **434 pruebas** en 16 archivos y validación final por
+  categoría (`python experiments/validacion_final.py`).
+- **Avance 10 – experimentos definitivos E4 y E5** (`experiments/config_final.json`): calidad frente al
+  óptimo, rutas reales, escalabilidad y robustez por simulación Monte Carlo con variación por vuelta y factor
+  común del día. `python experiments/run_final.py --piloto` y `python experiments/run_final.py` → `results/FINAL/`.
+- **Avance 11 – predefensa:** demostración completa e **informe final** en `docs/final/` (LaTeX, 15 secciones
+  según las guías AG_C06 y AG_C07).
+- Comandos: sección 23.
 
 ---
 
@@ -144,7 +133,7 @@ El proyecto modela la asignación de vueltas de buses a los buses de su propia r
 - **Objetivo lexicográfico:** primero maximizar las vueltas atendidas y después minimizar la carga máxima por bus, `L_max`.
 
 Alternativas implementadas: **List Scheduling (LS)** y **LPT** (Entrega 1), **Ramificación y Poda** exacta y
-fuerza bruta de referencia (Avance 5), **LS+R** (Entrega 2) y **LS+R+BL** (entrega final). La simulación de
+fuerza bruta de referencia y **LS+R** (Entrega 2), y **LS+R+BL** (entrega final). La simulación de
 robustez por Monte Carlo forma parte de la entrega final; CP-SAT se mantiene como prototipo opcional.
 
 ## 2. Requisitos
@@ -152,7 +141,7 @@ robustez por Monte Carlo forma parte de la entrega final; CP-SAT se mantiene com
 - Ubuntu 22.04 o 24.04 (también Ubuntu en WSL 2 sobre Windows).
 - Python 3.10 o superior, con `python3-venv` y `python3-pip`.
 - Git, si el proyecto se obtiene desde el repositorio.
-- Opcional: OpenGL ≥ 3.3 para la interfaz gráfica (sección 24) y TeX Live para compilar los informes (sección 15).
+- Opcional: OpenGL ≥ 3.3 para la interfaz gráfica (sección 22) y TeX Live para compilar los informes (sección 15).
 
 ```bash
 sudo apt update
@@ -484,7 +473,7 @@ results/
 ```
 
 Además, las ejecuciones individuales generan sus respectivos CSV y los diagramas de Gantt cuando se utiliza `--gantt`.
-Los resultados de la entrega final están en `results/FINAL/` (sección 25).
+Los resultados de la entrega final están en `results/FINAL/` (sección 23).
 
 ## 18. Datos de la Entrega 1
 
@@ -512,7 +501,7 @@ Esta entrega comprende:
 - Excel de resultados;
 - pruebas automatizadas.
 
-Lo añadido en los periodos siguientes se resume en las secciones 21 a 25.
+Lo añadido en los periodos siguientes se resume en las secciones 21 (Entrega 2), 22 (interfaz gráfica) y 23 (entrega final).
 
 ## 20. Comprobación final
 
@@ -546,7 +535,9 @@ results/E1_resumen.csv
 results/Tabla_35_Rutas_Entrega1.xlsx
 ```
 
-## 21. Avance 4: primer algoritmo (List Scheduling)
+## 21. Entrega 2 (avances 4 a 7)
+
+### 21.1 Avance 4: primer algoritmo (List Scheduling)
 
 ```bash
 # cargar una ruta real y resolverla
@@ -563,7 +554,7 @@ python -m bus_sched compare --instance nueva.json --traffic T2 --algs ls,lpt,fb 
 python -m pytest -q tests/test_ls_lpt.py tests/test_traffic.py tests/test_datos.py
 ```
 
-## 22. Avance 5: segunda alternativa e integración
+### 21.2 Avance 5: segunda alternativa e integración
 
 ```bash
 python -m bus_sched algorithms                                   # alternativas disponibles
@@ -600,12 +591,11 @@ Una instancia también puede escribirse a mano:
            {"id": "J3", "base_min": 90, "r": "08:00", "d": "08:30", "nominal": "08:15"}]}
 ```
 
-## 23. Entrega 2: experimentos y documentación
+### 21.3 Avances 6 y 7: LS+R, pruebas y experimentos E3
 
 ```bash
 python -m bus_sched compare --route DEMO --traffic T2 --detail    # LS, LPT, LS+R y B&B
 python -m bus_sched run --route RTI-01 --alg lsr --traffic T1     # LS+R en una ruta real
-python experiments/run_e2.py               # E2: alternativas frente al óptimo (~3 min)
 python experiments/run_e3.py --piloto      # piloto: 20 controles (unos segundos)
 python experiments/run_e3.py               # E3: escalabilidad, exacto, calidad, rutas (~15 min)
 python experiments/export_latex_e2.py      # tablas y figuras de la monografía
@@ -616,7 +606,7 @@ Los resultados de E3 quedan en `results/E3/` (un CSV por familia, resúmenes, fi
 `metadatos.json` con la configuración, el commit y el entorno). El detalle de módulos, parámetros
 y formatos está en [`docs/manual_tecnico.md`](docs/manual_tecnico.md).
 
-## 24. Interfaz gráfica (OpenGL + Dear ImGui)
+## 22. Interfaz gráfica (OpenGL + Dear ImGui)
 
 Ventana de escritorio para resolver, comparar y ver el Gantt de cada algoritmo sin escribir
 comandos. Usa `imgui-bundle` (Dear ImGui + ImPlot + GLFW sobre OpenGL 3) y la misma capa de
@@ -636,23 +626,30 @@ python -m bus_sched gui --ruta DEMO --captura gantt.png --pestana Gantt   # guar
 * Pestañas: **Comparación** (tabla y verificaciones de `compare`, gráfico de L_max frente a la
   cota inferior), **Gantt** (zoom con la rueda, arrastrar para mover, doble clic para ajustar,
   detalle de cada vuelta al pasar el mouse, dos algoritmos uno sobre otro), **Asignaciones**
-  (tabla por bus y exportación CSV a `results/`), **Robustez** (prototipo Monte Carlo) e
+  (tabla por bus y exportación CSV a `results/`), **Robustez** (simulación Monte Carlo) e
   **Instancia** (vueltas, ventanas y almuerzos).
 * En Linux la ventana necesita OpenGL ≥ 3.3 (`glxinfo | grep "OpenGL version"`). En un servidor
   sin pantalla, las capturas se obtienen con `xvfb-run -a python -m bus_sched gui ... --captura x.png`.
 * Prueba que abre la ventana: `BUS_SCHED_GUI=1 python -m pytest tests/test_servicio.py`.
 
-## 25. Entrega final: modelo, búsqueda local y experimentos definitivos
+## 23. Entrega final (avances 8 a 11)
 
 ```bash
+# Avance 8: modelo computacional
+python -m bus_sched modelo --route DEMO --traffic T2 --alg ls                     # modelo ↔ código
+
+# Avance 9: búsqueda local y pruebas finales
 python -m bus_sched compare --route DEMO --traffic T1 --algs ls,lpt,lsr,lsbl,bnb   # cinco alternativas
 python -m bus_sched run --route RTI-01 --alg lsbl --traffic T2 --gantt            # búsqueda local
-python -m bus_sched modelo --route DEMO --traffic T2 --alg ls                     # modelo ↔ código
+python experiments/validacion_final.py          # pruebas por categoría
+
+# Avance 10: robustez y experimentos definitivos
 python -m bus_sched simulate --route RTI-01 --alg lsbl --traffic T1 --sigma 0.10 --sigma-dia 0.05
 python experiments/run_final.py --piloto        # 14 controles del procedimiento
 python experiments/run_final.py                 # E4 (calidad y costo) y E5 (robustez)
 python experiments/export_latex_final.py        # tablas y figuras del informe final
-python experiments/validacion_final.py          # pruebas por categoría
+
+# Avance 11: informe final
 cd docs/final && latexmk -pdf main.tex          # informe final
 ```
 
